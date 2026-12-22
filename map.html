@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -558,7 +559,7 @@
         
         .header-title i { color: var(--accent-orange); }
         
-        .language-switch {
+        .view-switch {
             display: flex;
             align-items: center;
             gap: 1rem;
@@ -930,7 +931,7 @@
             width: 100%;
             height: 400px;
             object-fit: cover;
-            object-position: top center;
+            object-position: center center;
             border-radius: 0;
             transition: all 0.3s ease;
             display: block;
@@ -961,60 +962,44 @@
         
         .mindmap-sieu-ngau {
             width: 100%;
-            height: 300px;
-            background: white;
+            height: 420px;
+            background: #FBFDFF;
             border-radius: 12px;
             margin: 1rem 0;
             overflow: hidden;
             position: relative;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
             border: 1px solid var(--border-light);
-            transition: all 0.4s ease;
             cursor: pointer;
-            z-index: 10;
+            display: flex;
+            flex-direction: column;
         }
-        
         .mindmap-sieu-ngau.expanded {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100%;
             height: 100%;
-            z-index: 1000;
+            z-index: 2000;
             margin: 0;
             border-radius: 0;
-            padding: 1rem;
-            background: white;
             cursor: default;
         }
-        
         .mindmap-sieu-ngau .mindmap-title {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 20;
-            background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%);
+            flex-shrink: 0;
+            background: linear-gradient(120deg, #3A6EA5, #1B998B 55%, #F4A261);
             color: white;
-            padding: 0.75rem 1rem;
+            padding: 0.6rem 1rem;
             font-family: 'Playfair Display', serif;
             font-size: 1rem;
             font-weight: 600;
-            text-align: center;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
-        
-        .mindmap-sieu-ngau .mindmap-controls {
-            display: flex;
-            gap: 0.5rem;
-            margin-right: 1rem;
-        }
-        
+        .mindmap-sieu-ngau .mindmap-controls { display: flex; gap: 0.5rem; }
         .mindmap-sieu-ngau .control-btn {
             background: rgba(255, 255, 255, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.35);
             color: white;
             width: 32px;
             height: 32px;
@@ -1023,33 +1008,18 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 0.9rem;
         }
-        
-        .mindmap-sieu-ngau .control-btn:hover {
-            background: rgba(255, 255, 255, 0.3);
-            transform: scale(1.1);
-            color: white;
-        }
-        
-        .mindmap-sieu-ngau .mindmap-content {
-            width: 100%;
-            height: 100%;
-            padding-top: 52px;
-            position: relative;
-            background: white;
-        }
-        
+        .mindmap-sieu-ngau .control-btn:hover { background: rgba(255, 255, 255, 0.35); }
         .mindmap-sieu-ngau .mindmap-container {
-            width: 100%;
-            height: calc(100% - 52px);
-            background: white;
-            position: relative;
             flex: 1;
+            min-height: 0;
+            padding: 8px;
         }
-        
-        .mindmap-controls-hidden { display: none !important; }
+        .mindmap-empty { padding: 1rem; text-align: center; color: var(--text-secondary); }
+
+        /* Khi phóng to ảnh / sơ đồ: ẩn nút cam và đưa khung lên trên cùng */
+        body.media-expanded .sidebar-toggle-new { display: none !important; }
+        body.media-expanded #sidebar { z-index: 3000; }
         
         .result-container {
             padding: 1.5rem;
@@ -1225,20 +1195,7 @@
             opacity: 1;
         }
         
-        .mindmap-sieu-ngau .close-mindmap {
-            background: rgba(255, 255, 255, 0.25);
-        }
-        .mindmap-sieu-ngau.expanded .mindmap-title {
-            position: relative;
-            z-index: 1001;
-        }
-        .mindmap-sieu-ngau.expanded .mindmap-content {
-            padding-top: 0;
-        }
-        .mindmap-sieu-ngau.expanded .mindmap-container {
-            height: 100%;
-        }
-    </style>
+        </style>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -1260,19 +1217,12 @@
                             <span class="text-accent" id="mainTitleText">Lisu Map</span>
                         </h2>
                     </div>
-                    <div class="language-switch">
+                    <div class="view-switch">
                         <label class="switch">
                             <input type="checkbox" id="view-toggle">
                             <span class="slider">
                                 <span class="vi-text">3D</span>
                                 <span class="en-text">2D</span>
-                            </span>
-                        </label>
-                        <label class="switch">
-                            <input type="checkbox" id="language-toggle">
-                            <span class="slider">
-                                <span class="vi-text">Vi</span>
-                                <span class="en-text">En</span>
                             </span>
                         </label>
                     </div>
@@ -1324,9 +1274,6 @@
     
     <script src="https://unpkg.com/globe.gl@2.45.0/dist/globe.gl.min.js"></script>
     <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-    <script src="https://unpkg.com/d3@7.8.5/dist/d3.min.js"></script>
-    <script src="https://unpkg.com/markmap-lib@0.15.3/dist/browser/index.js"></script>
-    <script src="https://unpkg.com/markmap-view@0.15.3/dist/browser/index.js"></script>
     <script>
         // ==================== CẤU HÌNH API ====================
         function getAPIKey() {
@@ -1336,26 +1283,18 @@
         const API_URL = "https://api.shopaikey.com/v1/chat/completions";
         const MODEL = "gpt-4.1-mini-2025-04-14";
 
-        function cleanAIResponse(text) {
-            if (!text) return '';
-            let cleaned = text;
-            cleaned = cleaned.replace(/```[\s\S]*?```/g, '');
-            cleaned = cleaned.replace(/`([^`]+)`/g, '$1');
-            cleaned = cleaned.replace(/^#{1,6}\s*/gm, '');
-            cleaned = cleaned.replace(/\*\*\*(.*?)\*\*\*/g, '$1');
-            cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '$1');
-            cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
-            cleaned = cleaned.replace(/___(.*?)___/g, '$1');
-            cleaned = cleaned.replace(/__(.*?)__/g, '$1');
-            cleaned = cleaned.replace(/_(.*?)_/g, '$1');
-            cleaned = cleaned.replace(/^[\s]*[\*\-\+]\s+/gm, '• ');
-            cleaned = cleaned.replace(/^(\d+)\.\s+/gm, '$1. ');
-            cleaned = cleaned.replace(/^>\s*/gm, '');
-            cleaned = cleaned.replace(/^[\-\*\_]{3,}\s*$/gm, '');
-            cleaned = cleaned.replace(/^[\*\#\-\_]+\s*/gm, '');
-            cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
-            cleaned = cleaned.trim();
-            return cleaned;
+        // Đọc JSON từ phản hồi AI (chịu được ```json, dấu phẩy thừa, chữ thừa)
+        function parseAIJson(text) {
+            const start = text.indexOf('{');
+            const end = text.lastIndexOf('}');
+            if (start < 0 || end < start) throw new Error('AI trả về dữ liệu không hợp lệ.');
+            const json = text.slice(start, end + 1);
+            const clean = (k, v) => typeof v === 'string' ? v.replace(/\*\*|`/g, '') : v;
+            try {
+                return JSON.parse(json, clean);
+            } catch (e) {
+                return JSON.parse(json.replace(/,\s*([}\]])/g, '$1'), clean);
+            }
         }
 
         async function callAI(prompt, systemPrompt = null, maxTokens = 2000, temperature = 0.3) {
@@ -1386,8 +1325,7 @@
                 }
                 const data = await response.json();
                 let content = data.choices[0].message.content;
-                content = cleanAIResponse(content);
-                return content;
+                return content.trim();
             } catch (error) {
                 console.error("[API] Lỗi gọi AI:", error);
                 throw new Error(`Lỗi kết nối AI: ${error.message}`);
@@ -1402,8 +1340,6 @@
         const sidebar = document.getElementById('sidebar');
         const sidebarToggleNew = document.getElementById('sidebarToggleNew');
         const timelineGlobe = document.getElementById('timelineGlobe');
-        const languageToggle = document.getElementById('language-toggle');
-        const mainTitleText = document.getElementById('mainTitleText');
         const viewToggle = document.getElementById('view-toggle');
         const globeContainer = document.getElementById('globeContainer');
         const map2dContainer = document.getElementById('map2dContainer');
@@ -1418,15 +1354,12 @@
         let dataCache = {};
         let allGeoJSONLoaded = false;
         let localHistoryCache = new Map();
-        let transformer = null;
         let currentGeoJSON = null;
-        let currentLanguage = 'vi';
         let pendingYearLoadTimer = null;
         let currentMarkerData = null;
         let currentGlobeMarkerObj = null;
         let currentLeafletMarkerObj = null;
         let currentPolygons = [];
-        let currentGlobeLabels = [];
         let currentMarkerTooltip = null;
         let hoverTooltipTimeout = null;
         
@@ -1509,10 +1442,6 @@
             if (currentGlobeMarkerObj && globe) {
                 globe.pointsData([]);
                 currentGlobeMarkerObj = null;
-            }
-            if (currentGlobeLabels && globe) {
-                globe.labelsData([]);
-                currentGlobeLabels = [];
             }
             if (currentLeafletMarkerObj && map2d) {
                 map2d.removeLayer(currentLeafletMarkerObj);
@@ -1601,137 +1530,63 @@
             if (isSpeaking) stopSpeech();
         }
         
-        const translations = {
-            vi: {
-                title: "Lisu Map",
-                search_placeholder: "Nhập trận chiến, nhân vật, địa điểm",
-                battle_name: "Tên",
-                battle_time: "Thời Gian",
-                battle_location: "Địa Điểm",
-                battle_summary: "Tóm Tắt",
-                battle_factions: "Các Phe",
-                battle_troops: "Quân Số",
-                latitude: "Vĩ độ",
-                longitude: "Kinh độ",
-                battle_commanders: "Chỉ Huy",
-                battle_tactics: "Chiến Thuật",
-                battle_casualties: "Thương Vong",
-                battle_timeline: "Diễn Biến",
-                battle_outcome: "Kết Quả",
-                battle_significance: "Ý Nghĩa",
-                battle_heroes: "Anh Hùng",
-                mindmap_title: "🧠 SƠ ĐỒ TƯ DUY",
-                figure_mindmap_title: "🧠 SƠ ĐỒ - NHÂN VẬT",
-                landmark_mindmap_title: "🧠 SƠ ĐỒ - ĐỊA DANH",
-                country_mindmap_title: "🧠 SƠ ĐỒ - QUỐC GIA",
-                non_history_error: "Xin lỗi, tôi chỉ trả lời!",
-                processing_error: "Lỗi xử lý!",
-                birth_place: "Nơi sinh",
-                battle_achievements: "Thành Tựu",
-                landmark_build_time: "Thời gian xây",
-                unknown: "Không xác định",
-                picture: "Hình ảnh",
-                play_audio: "Phát",
-                pause_audio: "Tạm dừng",
-                stop_audio: "Dừng",
-                key_locations: "Địa điểm quan trọng",
-                audio_controls: "Âm thanh",
-                zoom_in: "Phóng to",
-                zoom_out: "Thu nhỏ",
-                save_image: "Lưu ảnh",
-                save_success: "Đã lưu!",
-                save_error: "Lỗi lưu!",
-                loading_info: "Đang xử lý...",
-                searching: "Đang tìm...",
-                historical_context: "⚠️ Bối cảnh do AI tạo.",
-                biography: "Tiểu sử",
-                family: "Gia đình",
-                education: "Học vấn",
-                career: "Sự nghiệp",
-                quotes: "Câu nói",
-                legacy: "Di sản",
-                country_info: "Thông tin quốc gia",
-                position: "Vị trí",
-                capital: "Thủ đô",
-                national_day: "Quốc khánh",
-                history: "Lịch sử",
-                notable_people: "Danh nhân",
-                culture: "Văn hóa",
-                flag: "Quốc kỳ"
-            },
-            en: {
-                title: "Lisu Map",
-                search_placeholder: "Enter battle, figure or landmark...",
-                battle_name: "Name",
-                battle_time: "Time",
-                battle_location: "Location",
-                battle_summary: "Summary",
-                battle_factions: "Factions",
-                battle_troops: "Troops",
-                latitude: "Latitude",
-                longitude: "Longitude",
-                battle_commanders: "Commanders",
-                battle_tactics: "Tactics",
-                battle_casualties: "Casualties",
-                battle_timeline: "Timeline",
-                battle_outcome: "Outcome",
-                battle_significance: "Significance",
-                battle_heroes: "Heroes",
-                mindmap_title: "🧠 MIND MAP",
-                figure_mindmap_title: "🧠 MIND MAP - FIGURE",
-                landmark_mindmap_title: "🧠 MIND MAP - LANDMARK",
-                country_mindmap_title: "🧠 MIND MAP - COUNTRY",
-                non_history_error: "Sorry, history only!",
-                processing_error: "Error!",
-                birth_place: "Birth place",
-                battle_achievements: "Achievements",
-                landmark_build_time: "Built in",
-                unknown: "Unknown",
-                picture: "Picture",
-                play_audio: "Play",
-                pause_audio: "Pause",
-                stop_audio: "Stop",
-                key_locations: "Key locations",
-                audio_controls: "Audio",
-                zoom_in: "Zoom in",
-                zoom_out: "Zoom out",
-                save_image: "Save",
-                save_success: "Saved!",
-                save_error: "Error!",
-                loading_info: "Processing...",
-                searching: "Searching...",
-                historical_context: "⚠️ AI generated context.",
-                biography: "Biography",
-                family: "Family",
-                education: "Education",
-                career: "Career",
-                quotes: "Quotes",
-                legacy: "Legacy",
-                country_info: "Country Information",
-                position: "Position",
-                capital: "Capital",
-                national_day: "National Day",
-                history: "History",
-                notable_people: "Notable People",
-                culture: "Culture",
-                flag: "Flag"
-            }
+        const TEXT = {
+            title: "Lisu Map",
+            search_placeholder: "Nhập trận chiến, nhân vật, địa điểm",
+            battle_name: "Tên",
+            battle_time: "Thời Gian",
+            battle_location: "Địa Điểm",
+            battle_summary: "Tóm Tắt",
+            battle_factions: "Các Phe",
+            battle_troops: "Quân Số",
+            latitude: "Vĩ độ",
+            longitude: "Kinh độ",
+            battle_commanders: "Chỉ Huy",
+            battle_tactics: "Chiến Thuật",
+            battle_casualties: "Thương Vong",
+            battle_timeline: "Diễn Biến",
+            battle_outcome: "Kết Quả",
+            battle_significance: "Ý Nghĩa",
+            battle_heroes: "Anh Hùng",
+            mindmap_title: "🧠 SƠ ĐỒ TƯ DUY",
+            figure_mindmap_title: "🧠 SƠ ĐỒ - NHÂN VẬT",
+            landmark_mindmap_title: "🧠 SƠ ĐỒ - ĐỊA DANH",
+            country_mindmap_title: "🧠 SƠ ĐỒ - QUỐC GIA",
+            non_history_error: "Xin lỗi, tôi chỉ trả lời!",
+            processing_error: "Lỗi xử lý!",
+            birth_place: "Nơi sinh",
+            battle_achievements: "Thành Tựu",
+            landmark_build_time: "Thời gian xây",
+            unknown: "Không xác định",
+            picture: "Hình ảnh",
+            play_audio: "Phát",
+            pause_audio: "Tạm dừng",
+            stop_audio: "Dừng",
+            key_locations: "Địa điểm quan trọng",
+            audio_controls: "Âm thanh",
+            zoom_in: "Phóng to",
+            zoom_out: "Thu nhỏ",
+            save_image: "Lưu ảnh",
+            save_success: "Đã lưu!",
+            save_error: "Lỗi lưu!",
+            loading_info: "Đang xử lý...",
+            searching: "Đang tìm...",
+            historical_context: "⚠️ Bối cảnh do AI tạo.",
+            biography: "Tiểu sử",
+            family: "Gia đình",
+            education: "Học vấn",
+            career: "Sự nghiệp",
+            quotes: "Câu nói",
+            legacy: "Di sản",
+            country_info: "Thông tin quốc gia",
+            position: "Vị trí",
+            capital: "Thủ đô",
+            national_day: "Quốc khánh",
+            history: "Lịch sử",
+            notable_people: "Danh nhân",
+            culture: "Văn hóa",
+            flag: "Quốc kỳ"
         };
-        
-        const countryNameMap = {
-            "Việt Nam": "Vietnam", "Pháp": "France", "Mỹ": "USA", "Trung Quốc": "China"
-        };
-        
-        function updateLanguage(lang) {
-            currentLanguage = lang;
-            searchInput.placeholder = translations[lang].search_placeholder;
-            if (mainTitleText) mainTitleText.textContent = translations[lang].title;
-            languageToggle.checked = lang === 'en';
-        }
-        
-        function toggleLanguage() {
-            updateLanguage(languageToggle.checked ? 'en' : 'vi');
-        }
         
         function showLoadingScreen() {
             loadingScreen.classList.add('active');
@@ -1822,12 +1677,7 @@
             await initGlobe();
             preloadAllGeoJSON();
             setupEventListeners();
-            updateLanguage('vi');
-            languageToggle.addEventListener('change', toggleLanguage);
             checkUrlParameters();
-            const { Transformer } = window.markmap;
-            transformer = new Transformer();
-            
             setTimeout(() => {
                 loadYearDebounced(availableYears.length - 1);
             }, 500);
@@ -1862,14 +1712,6 @@
                 .onPolygonClick((polygon, event, { lat, lng, altitude }) => {
                     handleTerritoryClick(polygon, event, { lat, lng });
                 });
-            
-            globe.labelsData([])
-                .labelText(d => d.name)
-                .labelSize(d => 0.5)
-                .labelDotRadius(0)
-                .labelColor(() => 'rgba(0,0,0,0.75)')
-                .labelResolution(2)
-                .labelAltitude(0.01);
             
             globe.pointsData([])
                 .pointAltitude(0.01)
@@ -1948,7 +1790,6 @@
         function renderBorders(geojson, year) {
             if (!layers.borders) {
                 globe.polygonsData([]);
-                globe.labelsData([]);
                 return;
             }
             
@@ -1984,56 +1825,6 @@
             }
             
             globe.polygonsData(polygons);
-            updateLabels(geojson);
-        }
-        
-        function updateLabels(geojson) {
-            const labels = [];
-            const seen = new Set();
-            
-            for (let i = 0; i < geojson.features.length; i++) {
-                const f = geojson.features[i];
-                const name = f.properties.SUBJECTO || f.properties.NAME;
-                if (!name || seen.has(name) || !isValidCountryName(name)) {
-                    continue;
-                }
-                
-                let coords = f.geometry.coordinates;
-                if (f.geometry.type === 'MultiPolygon') {
-                    coords = coords[0];
-                }
-                if (coords && coords[0]) {
-                    const ring = coords[0];
-                    if (ring.length > 0) {
-                        let sumLat = 0;
-                        let sumLng = 0;
-                        for (let j = 0; j < ring.length; j++) {
-                            sumLat += ring[j][1];
-                            sumLng += ring[j][0];
-                        }
-                        const lat = sumLat / ring.length;
-                        const lng = sumLng / ring.length;
-                        
-                        let maxLat = ring[0][1];
-                        let minLat = ring[0][1];
-                        let maxLng = ring[0][0];
-                        let minLng = ring[0][0];
-                        for (let j = 1; j < ring.length; j++) {
-                            if (ring[j][1] > maxLat) maxLat = ring[j][1];
-                            if (ring[j][1] < minLat) minLat = ring[j][1];
-                            if (ring[j][0] > maxLng) maxLng = ring[j][0];
-                            if (ring[j][0] < minLng) minLng = ring[j][0];
-                        }
-                        const area = (maxLat - minLat) * (maxLng - minLng);
-                        if (area > 50) {
-                            labels.push({ name: name, lat: lat, lng: lng });
-                            seen.add(name);
-                        }
-                    }
-                }
-            }
-            
-            globe.labelsData(labels);
         }
         
         // ==================== XỬ LÝ CLICK QUỐC GIA ====================
@@ -2048,13 +1839,13 @@
             
             const year = availableYears[currentYearIndex].year;
             const yearLabel = availableYears[currentYearIndex].label;
-            showCountryInfoInline(name, translations[currentLanguage].searching);
+            showCountryInfoInline(name, TEXT.searching);
             
             showLoadingScreen();
             
             const systemPrompt = `Bạn là một nhà sử học am hiểu về lịch sử thế giới và Việt Nam. Trả lời chính xác, không dùng markdown.`;
             const prompt = `
-RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the country/territory "${name}" in the year ${yearLabel} in ${currentLanguage === 'vi' ? 'Vietnamese' : 'English'}.
+RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the country/territory "${name}" in the year ${yearLabel} in Vietnamese.
 
 JSON structure:
 {
@@ -2074,26 +1865,11 @@ JSON structure:
             
             (async () => {
                 try {
+                    const mindmapPromise = generateMindmapData(`${name} (năm ${yearLabel})`, 'quốc gia/vùng lãnh thổ');
                     const botReply = await callAI(prompt, systemPrompt, 4096, 0.3);
                     console.log("Phản hồi AI country:", botReply);
                     
-                    let jsonStr = botReply;
-                    if (jsonStr.includes('```json')) {
-                        jsonStr = jsonStr.split('```json')[1].split('```')[0].trim();
-                    } else if (jsonStr.includes('```')) {
-                        jsonStr = jsonStr.split('```')[1].split('```')[0].trim();
-                    }
-                    
-                    let parsedData;
-                    try {
-                        parsedData = JSON.parse(jsonStr);
-                    } catch (e) {
-                        jsonStr = jsonStr.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":');
-                        jsonStr = jsonStr.replace(/'/g, '"');
-                        jsonStr = jsonStr.replace(/,\s*}/g, '}');
-                        jsonStr = jsonStr.replace(/,\s*]/g, ']');
-                        parsedData = JSON.parse(jsonStr);
-                    }
+                    const parsedData = parseAIJson(botReply);
                     
                     countryInfoInline.innerHTML = '';
                     
@@ -2112,12 +1888,10 @@ JSON structure:
                     
                     resultMessages.appendChild(resultContainer);
                     
-                    const mindmapDiv = createMindmapContainerSieuNgau(parsedData.name || name, translations[currentLanguage].country_mindmap_title);
+                    const mindmapDiv = createMindmapContainerSieuNgau(parsedData.name || name, TEXT.country_mindmap_title);
                     resultContainer.querySelector('.result-content').appendChild(mindmapDiv);
                     
-                    const markdownContent = generateCountryMarkdown(parsedData);
-                    const truncatedMarkdown = truncateMarkdownForMindmap(markdownContent);
-                    await renderMarkmap(mindmapDiv, truncatedMarkdown, parsedData.name || name);
+                    renderMindmap(mindmapDiv, await mindmapPromise);
                     enhanceMindmapWithSaveButton(mindmapDiv, parsedData.name || name);
                     
                     const narrationText = generateCountryNarration(parsedData);
@@ -2267,86 +2041,214 @@ JSON structure:
             return null;
         }
         
-        async function saveMindmapAsImage(container, query) {
+        // ==================== AI RIÊNG CHO SƠ ĐỒ TƯ DUY ====================
+        const MINDMAP_MAX_WORDS = 49;
+        const MINDMAP_COLORS = ['#E4572E', '#1B998B', '#3A6EA5', '#8E5BB5', '#D6336C', '#B7791F'];
+        const MINDMAP_ICONS = ['📅', '📍', '⭐', '⚔️', '🏆', '💡'];
+
+        const countWords = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+
+        // Đảm bảo tổng số chữ luôn dưới 50, cắt bớt cả ý chứ không cắt giữa câu
+        function limitMindmapWords(data) {
+            const total = () => countWords(data.title) + data.branches.reduce(
+                (sum, b) => sum + countWords(b.label) + b.items.reduce((n, t) => n + countWords(t), 0), 0);
+            while (total() > MINDMAP_MAX_WORDS) {
+                const longest = data.branches.reduce((a, b) => b.items.length >= a.items.length ? b : a);
+                if (longest.items.length > 1) longest.items.pop();
+                else if (data.branches.length > 1) data.branches.pop();
+                else break;
+            }
+            return data;
+        }
+
+        async function generateMindmapData(subject, typeLabel) {
+            const system = 'Bạn là AI chuyên tóm tắt lịch sử thành sơ đồ tư duy cực ngắn bằng tiếng Việt. Chỉ trả về JSON.';
+            const prompt = `Tạo sơ đồ tư duy về ${typeLabel} "${subject}".
+Quy tắc: tổng tất cả chữ dưới 45 chữ; 4 nhánh; mỗi nhánh 1-2 ý; mỗi ý tối đa 5 chữ; tên nhánh tối đa 2 chữ; mỗi nhánh có 1 emoji phù hợp.
+JSON: {"title":"tên ngắn","branches":[{"icon":"📅","label":"Thời gian","items":["..."]}]}`;
             try {
-                const svg = container.querySelector('svg');
-                if (!svg) {
-                    console.error('Không tìm thấy SVG để lưu');
-                    showNotification(translations[currentLanguage].save_error, 'error');
-                    return;
-                }
-                
-                const svgClone = svg.cloneNode(true);
-                
-                const bbox = svg.getBBox();
-                const padding = 40;
-                const width = bbox.width + padding * 2;
-                const height = bbox.height + padding * 2;
-                
-                svgClone.setAttribute('width', width);
-                svgClone.setAttribute('height', height);
-                svgClone.setAttribute('viewBox', (bbox.x - padding) + ' ' + (bbox.y - padding) + ' ' + width + ' ' + height);
-                
-                const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-                style.textContent = `
-                    .markmap-node circle, .markmap-node rect, .markmap-node polygon {
-                        fill: #ffebee !important;
-                        stroke: #d32f2f !important;
-                        stroke-width: 2px !important;
-                    }
-                    .markmap-node text {
-                        fill: #b71c1c !important;
-                        font-family: 'Playfair Display', serif !important;
-                        font-size: 14px !important;
-                    }
-                    .markmap-node.root-node text {
-                        font-size: 18px !important;
-                        font-weight: 700 !important;
-                    }
-                    .markmap-link path {
-                        stroke: #d32f2f !important;
-                        stroke-width: 2px !important;
-                    }
-                    .markmap-arrow { fill: #d32f2f !important; }
-                `;
-                svgClone.insertBefore(style, svgClone.firstChild);
-                
-                const svgData = new XMLSerializer().serializeToString(svgClone);
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                const img = new Image();
-                
-                canvas.width = width;
-                canvas.height = height;
-                
-                img.onload = function() {
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, width, height);
-                    ctx.drawImage(img, 0, 0, width, height);
-                    
-                    const link = document.createElement('a');
-                    const title = query ? query.replace(/[^a-zA-Z0-9À-ỹ]/g, '_') : 'mindmap';
-                    const timestamp = new Date().getTime();
-                    link.download = title + '_mindmap_' + timestamp + '.png';
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                    
-                    showNotification(translations[currentLanguage].save_success, 'success');
-                };
-                
-                img.onerror = function(error) {
-                    console.error('Lỗi khi tạo ảnh:', error);
-                    showNotification(translations[currentLanguage].save_error, 'error');
-                };
-                
-                img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-                
+                const data = parseAIJson(await callAI(prompt, system, 400, 0.3));
+                const branches = (Array.isArray(data.branches) ? data.branches : []).slice(0, 6).map((b, i) => ({
+                    icon: String(b.icon || MINDMAP_ICONS[i]),
+                    label: String(b.label || ''),
+                    items: [].concat(b.items || []).map(String).slice(0, 3)
+                })).filter(b => b.label);
+                if (!branches.length) return null;
+                return limitMindmapWords({ title: String(data.title || subject), branches: branches });
             } catch (error) {
-                console.error('Lỗi trong saveMindmapAsImage:', error);
-                showNotification(translations[currentLanguage].save_error, 'error');
+                console.error('Lỗi AI sơ đồ tư duy:', error);
+                return null;
             }
         }
-        
+
+        // ==================== VẼ SƠ ĐỒ ====================
+        const measureCtx = document.createElement('canvas').getContext('2d');
+
+        function makeBox(text, size, weight, maxWidth) {
+            measureCtx.font = `${weight} ${size}px Inter, Arial, sans-serif`;
+            const lines = [];
+            let line = '';
+            String(text).split(/\s+/).forEach(word => {
+                const next = line ? line + ' ' + word : word;
+                if (line && measureCtx.measureText(next).width > maxWidth) {
+                    lines.push(line);
+                    line = word;
+                } else {
+                    line = next;
+                }
+            });
+            lines.push(line);
+            const textWidth = Math.max(...lines.map(l => measureCtx.measureText(l).width));
+            return { lines, size, weight, w: Math.ceil(textWidth) + 28, h: lines.length * size * 1.35 + 16 };
+        }
+
+        function svgEl(name, attrs, parent) {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+            Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+            if (parent) parent.appendChild(el);
+            return el;
+        }
+
+        function buildMindmapSvg(data, narrow) {
+            const svg = svgEl('svg', { xmlns: 'http://www.w3.org/2000/svg', width: '100%', height: '100%' });
+            const links = svgEl('g', { fill: 'none', 'stroke-linecap': 'round' }, svg);
+            const bounds = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+
+            function drawBox(box, x, y, fill, stroke, color) {
+                svgEl('rect', { x, y, width: box.w, height: box.h, rx: 14, fill, stroke, 'stroke-width': 2 }, svg);
+                box.lines.forEach((l, i) => {
+                    const t = svgEl('text', {
+                        x: x + box.w / 2, y: y + 8 + box.size * 1.35 * (i + 0.5),
+                        'text-anchor': 'middle', 'dominant-baseline': 'central', fill: color,
+                        'font-family': 'Inter, Arial, sans-serif', 'font-size': box.size, 'font-weight': box.weight
+                    }, svg);
+                    t.textContent = l;
+                });
+                bounds.x1 = Math.min(bounds.x1, x);
+                bounds.y1 = Math.min(bounds.y1, y);
+                bounds.x2 = Math.max(bounds.x2, x + box.w);
+                bounds.y2 = Math.max(bounds.y2, y + box.h);
+            }
+            const link = (d, color, width) => links.prepend(svgEl('path', { d, stroke: color, 'stroke-width': width }));
+            const curve = (x1, y1, x2, y2) => `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+
+            const branches = data.branches.map((b, i) => ({
+                color: MINDMAP_COLORS[i % MINDMAP_COLORS.length],
+                head: makeBox(b.icon + ' ' + b.label, 15, 700, 170),
+                items: b.items.map(t => makeBox(t, 13, 500, narrow ? 190 : 170))
+            }));
+            const root = makeBox('🧠 ' + data.title, 17, 700, narrow ? 220 : 180);
+            const GAP = 8;
+
+            if (narrow) {
+                // Khung hẹp: xếp dọc cho dễ đọc
+                drawBox(root, 0, 0, '#27384A', '#27384A', '#fff');
+                let y = root.h + 18;
+                branches.forEach(b => {
+                    link(`M14,${root.h} V${y + b.head.h / 2 - 10} Q14,${y + b.head.h / 2} 30,${y + b.head.h / 2}`, b.color, 3);
+                    drawBox(b.head, 30, y, b.color, b.color, '#fff');
+                    const top = y + b.head.h;
+                    y = top + GAP;
+                    b.items.forEach(item => {
+                        link(`M46,${top} V${y + item.h / 2 - 8} Q46,${y + item.h / 2} 58,${y + item.h / 2}`, b.color, 2);
+                        drawBox(item, 58, y, b.color + '18', b.color, '#263238');
+                        y += item.h + GAP;
+                    });
+                    y += 10;
+                });
+            } else {
+                // Màn rộng: tỏa nhánh sang hai bên
+                drawBox(root, -root.w / 2, -root.h / 2, '#27384A', '#27384A', '#fff');
+                const half = Math.ceil(branches.length / 2);
+                [[branches.slice(0, half), 1], [branches.slice(half), -1]].forEach(([side, dir]) => {
+                    const heights = side.map(b => Math.max(b.head.h,
+                        b.items.reduce((n, it) => n + it.h + GAP, -GAP)));
+                    const headMax = Math.max(0, ...side.map(b => b.head.w));
+                    let y = -(heights.reduce((n, h) => n + h + 28, -28)) / 2;
+                    side.forEach((b, i) => {
+                        const cy = y + heights[i] / 2;
+                        const near = dir * (root.w / 2 + 60);
+                        const far = near + dir * b.head.w;
+                        link(curve(dir * root.w / 2, 0, near, cy), b.color, 4);
+                        drawBox(b.head, Math.min(near, far), cy - b.head.h / 2, b.color, b.color, '#fff');
+                        let iy = cy - (b.items.reduce((n, it) => n + it.h + GAP, -GAP)) / 2;
+                        const itemX = near + dir * (headMax + 40);
+                        b.items.forEach(item => {
+                            link(curve(far, cy, itemX, iy + item.h / 2), b.color, 2);
+                            drawBox(item, dir > 0 ? itemX : itemX - item.w, iy, b.color + '18', b.color, '#263238');
+                            iy += item.h + GAP;
+                        });
+                        y += heights[i] + 28;
+                    });
+                });
+            }
+
+            const pad = 16;
+            svg.setAttribute('viewBox', [bounds.x1 - pad, bounds.y1 - pad,
+                bounds.x2 - bounds.x1 + pad * 2, bounds.y2 - bounds.y1 + pad * 2].join(' '));
+            return svg;
+        }
+
+        // Tự vẽ lại khi khung đổi kích thước (phóng to, thu nhỏ, xoay máy)
+        function renderMindmap(mindmapDiv, data) {
+            const box = mindmapDiv.querySelector('.mindmap-container');
+            if (!data) {
+                box.innerHTML = '<div class="mindmap-empty">Chưa tạo được sơ đồ tư duy. Hãy tìm kiếm lại.</div>';
+                return;
+            }
+            mindmapDiv.mindmapData = data;
+            let lastLayout = null;
+            new ResizeObserver(() => {
+                if (!box.clientWidth) return;
+                const narrow = box.clientWidth < 600;
+                if (narrow === lastLayout) return;
+                lastLayout = narrow;
+                box.replaceChildren(buildMindmapSvg(data, narrow));
+            }).observe(box);
+        }
+
+        function saveMindmapAsImage(mindmapDiv, query) {
+            const data = mindmapDiv.mindmapData;
+            if (!data) {
+                showNotification(TEXT.save_error, 'error');
+                return;
+            }
+            const svg = buildMindmapSvg(data, false);
+            const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+            svg.setAttribute('width', w * 2);
+            svg.setAttribute('height', h * 2);
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = w * 2;
+                canvas.height = h * 2;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const link = document.createElement('a');
+                link.download = (query || 'so_do').replace(/[^a-zA-Z0-9À-ỹ]/g, '_') + '_mindmap_' + Date.now() + '.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showNotification(TEXT.save_success, 'success');
+            };
+            img.onerror = () => showNotification(TEXT.save_error, 'error');
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+        }
+
+        // ==================== PHÓNG TO ẢNH / SƠ ĐỒ ====================
+        function syncMediaExpanded() {
+            document.body.classList.toggle('media-expanded',
+                !!document.querySelector('.image-container.expanded, .mindmap-sieu-ngau.expanded'));
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            document.querySelectorAll('.image-container.expanded').forEach(el => el.classList.remove('expanded'));
+            document.querySelectorAll('.mindmap-sieu-ngau.expanded .close-mindmap').forEach(btn => btn.click());
+            syncMediaExpanded();
+        });
+
         function enhanceMindmapWithSaveButton(mindmapDiv, query) {
             const titleBar = mindmapDiv.querySelector('.mindmap-title');
             if (!titleBar) {
@@ -2367,7 +2269,7 @@ JSON structure:
             
             const saveBtn = document.createElement('button');
             saveBtn.className = 'control-btn save-mindmap';
-            saveBtn.title = translations[currentLanguage].save_image;
+            saveBtn.title = TEXT.save_image;
             saveBtn.innerHTML = '<i class="fas fa-save"></i>';
             
             saveBtn.addEventListener('click', function(e) {
@@ -2382,26 +2284,26 @@ JSON structure:
             let html = '';
             
             html += '<div class="info-section">';
-            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + (currentLanguage === 'vi' ? 'Thông tin cơ bản' : 'Basic Information') + '</h4>';
-            html += '<p class="with-dot"><strong>' + (currentLanguage === 'vi' ? 'Thời gian' : 'Time') + ':</strong> ' + (data.time || translations[currentLanguage].unknown) + '</p>';
-            html += '<p class="with-dot"><strong>' + (currentLanguage === 'vi' ? 'Địa điểm' : 'Location') + ':</strong> ' + (data.location || translations[currentLanguage].unknown) + '</p>';
+            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + 'Thông tin cơ bản' + '</h4>';
+            html += '<p class="with-dot"><strong>' + 'Thời gian' + ':</strong> ' + (data.time || TEXT.unknown) + '</p>';
+            html += '<p class="with-dot"><strong>' + 'Địa điểm' + ':</strong> ' + (data.location || TEXT.unknown) + '</p>';
             if (data.lat && data.lng) {
-                html += '<p class="with-dot"><strong>' + translations[currentLanguage].latitude + ':</strong> ' + data.lat + ', <strong>' + translations[currentLanguage].longitude + ':</strong> ' + data.lng + '</p>';
+                html += '<p class="with-dot"><strong>' + TEXT.latitude + ':</strong> ' + data.lat + ', <strong>' + TEXT.longitude + ':</strong> ' + data.lng + '</p>';
             }
             html += '</div>';
             
             if (data.troops || data.tactics) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-shield-alt"></i> ' + (currentLanguage === 'vi' ? 'Quân sự' : 'Military') + '</h4>';
-                if (data.troops) html += '<p class="with-dot"><strong>' + translations[currentLanguage].battle_troops + ':</strong> ' + data.troops + '</p>';
-                if (data.tactics) html += '<p class="with-dot"><strong>' + translations[currentLanguage].battle_tactics + ':</strong> ' + data.tactics + '</p>';
-                if (data.casualties) html += '<p class="with-dot"><strong>' + translations[currentLanguage].battle_casualties + ':</strong> ' + data.casualties + '</p>';
+                html += '<h4 class="section-title"><i class="fas fa-shield-alt"></i> ' + 'Quân sự' + '</h4>';
+                if (data.troops) html += '<p class="with-dot"><strong>' + TEXT.battle_troops + ':</strong> ' + data.troops + '</p>';
+                if (data.tactics) html += '<p class="with-dot"><strong>' + TEXT.battle_tactics + ':</strong> ' + data.tactics + '</p>';
+                if (data.casualties) html += '<p class="with-dot"><strong>' + TEXT.battle_casualties + ':</strong> ' + data.casualties + '</p>';
                 html += '</div>';
             }
             
             if (data.factions || data.commanders) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + translations[currentLanguage].battle_factions + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + TEXT.battle_factions + '</h4>';
                 
                 if (data.factions && Array.isArray(data.factions)) {
                     html += '<ul class="yellow-dot-list">';
@@ -2409,7 +2311,7 @@ JSON structure:
                         const faction = data.factions[i];
                         html += '<li><strong>' + faction + '</strong>';
                         if (data.commanders && data.commanders[faction]) {
-                            html += ' - ' + translations[currentLanguage].battle_commanders + ': ' + data.commanders[faction];
+                            html += ' - ' + TEXT.battle_commanders + ': ' + data.commanders[faction];
                         }
                         html += '</li>';
                     }
@@ -2432,7 +2334,7 @@ JSON structure:
             
             if (data.heroes && data.heroes.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-star"></i> ' + translations[currentLanguage].battle_heroes + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-star"></i> ' + TEXT.battle_heroes + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.heroes.length; i++) {
                     html += '<li>' + data.heroes[i] + '</li>';
@@ -2443,7 +2345,7 @@ JSON structure:
             
             if (data.key_locations && data.key_locations.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-map-pin"></i> ' + translations[currentLanguage].key_locations + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-map-pin"></i> ' + TEXT.key_locations + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.key_locations.length; i++) {
                     html += '<li>' + data.key_locations[i] + '</li>';
@@ -2454,10 +2356,10 @@ JSON structure:
             
             if (data.timeline && data.timeline.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-history"></i> ' + translations[currentLanguage].battle_timeline + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-history"></i> ' + TEXT.battle_timeline + '</h4>';
                 html += '<ul class="timeline-with-dots">';
                 for (let i = 0; i < data.timeline.length; i++) {
-                    html += '<li><strong>' + (currentLanguage === 'vi' ? 'Sự kiện' : 'Event') + ' ' + (i + 1) + ':</strong> ' + data.timeline[i] + '</li>';
+                    html += '<li><strong>' + 'Sự kiện' + ' ' + (i + 1) + ':</strong> ' + data.timeline[i] + '</li>';
                 }
                 html += '</ul>';
                 html += '</div>';
@@ -2466,11 +2368,11 @@ JSON structure:
             if (data.outcome || data.significance) {
                 html += '<div class="info-section">';
                 if (data.outcome) {
-                    html += '<h4 class="section-title"><i class="fas fa-trophy"></i> ' + translations[currentLanguage].battle_outcome + '</h4>';
+                    html += '<h4 class="section-title"><i class="fas fa-trophy"></i> ' + TEXT.battle_outcome + '</h4>';
                     html += '<p class="with-dot">' + data.outcome + '</p>';
                 }
                 if (data.significance) {
-                    html += '<h4 class="section-title"><i class="fas fa-lightbulb"></i> ' + translations[currentLanguage].battle_significance + '</h4>';
+                    html += '<h4 class="section-title"><i class="fas fa-lightbulb"></i> ' + TEXT.battle_significance + '</h4>';
                     html += '<p class="with-dot">' + data.significance + '</p>';
                 }
                 html += '</div>';
@@ -2483,29 +2385,29 @@ JSON structure:
             let html = '';
             
             html += '<div class="info-section">';
-            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + (currentLanguage === 'vi' ? 'Thông tin cơ bản' : 'Basic Information') + '</h4>';
-            html += '<p class="with-dot"><strong>' + (currentLanguage === 'vi' ? 'Thời gian sống' : 'Lifespan') + ':</strong> ' + (data.time || translations[currentLanguage].unknown) + '</p>';
-            html += '<p class="with-dot"><strong>' + translations[currentLanguage].birth_place + ':</strong> ' + (data.location || translations[currentLanguage].unknown) + '</p>';
+            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + 'Thông tin cơ bản' + '</h4>';
+            html += '<p class="with-dot"><strong>' + 'Thời gian sống' + ':</strong> ' + (data.time || TEXT.unknown) + '</p>';
+            html += '<p class="with-dot"><strong>' + TEXT.birth_place + ':</strong> ' + (data.location || TEXT.unknown) + '</p>';
             if (data.lat && data.lng) {
-                html += '<p class="with-dot"><strong>' + translations[currentLanguage].latitude + ':</strong> ' + data.lat + ', <strong>' + translations[currentLanguage].longitude + ':</strong> ' + data.lng + '</p>';
+                html += '<p class="with-dot"><strong>' + TEXT.latitude + ':</strong> ' + data.lat + ', <strong>' + TEXT.longitude + ':</strong> ' + data.lng + '</p>';
             }
             html += '</div>';
             
             if (data.biography) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-book-open"></i> ' + translations[currentLanguage].biography + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-book-open"></i> ' + TEXT.biography + '</h4>';
                 html += '<p class="with-dot">' + data.biography + '</p>';
                 html += '</div>';
             } else if (data.summary) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-align-left"></i> ' + translations[currentLanguage].battle_summary + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-align-left"></i> ' + TEXT.battle_summary + '</h4>';
                 html += '<p class="with-dot">' + data.summary + '</p>';
                 html += '</div>';
             }
             
             if (data.family) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + translations[currentLanguage].family + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + TEXT.family + '</h4>';
                 if (Array.isArray(data.family)) {
                     html += '<ul class="yellow-dot-list">';
                     for (let i = 0; i < data.family.length; i++) {
@@ -2520,7 +2422,7 @@ JSON structure:
             
             if (data.education) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-graduation-cap"></i> ' + translations[currentLanguage].education + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-graduation-cap"></i> ' + TEXT.education + '</h4>';
                 if (Array.isArray(data.education)) {
                     html += '<ul class="yellow-dot-list">';
                     for (let i = 0; i < data.education.length; i++) {
@@ -2535,7 +2437,7 @@ JSON structure:
             
             if (data.career) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-briefcase"></i> ' + translations[currentLanguage].career + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-briefcase"></i> ' + TEXT.career + '</h4>';
                 if (Array.isArray(data.career)) {
                     html += '<ul class="yellow-dot-list">';
                     for (let i = 0; i < data.career.length; i++) {
@@ -2550,7 +2452,7 @@ JSON structure:
             
             if (data.achievements && data.achievements.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-trophy"></i> ' + translations[currentLanguage].battle_achievements + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-trophy"></i> ' + TEXT.battle_achievements + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.achievements.length; i++) {
                     html += '<li>' + data.achievements[i] + '</li>';
@@ -2561,7 +2463,7 @@ JSON structure:
             
             if (data.quotes && data.quotes.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-quote-left"></i> ' + translations[currentLanguage].quotes + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-quote-left"></i> ' + TEXT.quotes + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.quotes.length; i++) {
                     html += '<li>"' + data.quotes[i] + '"</li>';
@@ -2572,12 +2474,12 @@ JSON structure:
             
             if (data.legacy) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-landmark"></i> ' + translations[currentLanguage].legacy + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-landmark"></i> ' + TEXT.legacy + '</h4>';
                 html += '<p class="with-dot">' + data.legacy + '</p>';
                 html += '</div>';
             } else if (data.significance) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-lightbulb"></i> ' + translations[currentLanguage].battle_significance + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-lightbulb"></i> ' + TEXT.battle_significance + '</h4>';
                 html += '<p class="with-dot">' + data.significance + '</p>';
                 html += '</div>';
             }
@@ -2589,38 +2491,38 @@ JSON structure:
             let html = '';
             
             html += '<div class="info-section">';
-            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + (currentLanguage === 'vi' ? 'Thông tin cơ bản' : 'Basic Information') + '</h4>';
-            html += '<p class="with-dot"><strong>' + (currentLanguage === 'vi' ? 'Tên' : 'Name') + ':</strong> ' + (data.name || translations[currentLanguage].unknown) + '</p>';
-            html += '<p class="with-dot"><strong>' + translations[currentLanguage].battle_location + ':</strong> ' + (data.location || translations[currentLanguage].unknown) + '</p>';
+            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + 'Thông tin cơ bản' + '</h4>';
+            html += '<p class="with-dot"><strong>' + 'Tên' + ':</strong> ' + (data.name || TEXT.unknown) + '</p>';
+            html += '<p class="with-dot"><strong>' + TEXT.battle_location + ':</strong> ' + (data.location || TEXT.unknown) + '</p>';
             if (data.lat && data.lng) {
-                html += '<p class="with-dot"><strong>' + translations[currentLanguage].latitude + ':</strong> ' + data.lat + ', <strong>' + translations[currentLanguage].longitude + ':</strong> ' + data.lng + '</p>';
+                html += '<p class="with-dot"><strong>' + TEXT.latitude + ':</strong> ' + data.lat + ', <strong>' + TEXT.longitude + ':</strong> ' + data.lng + '</p>';
             }
             html += '</div>';
             
             if (data.build_time) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-clock"></i> ' + translations[currentLanguage].landmark_build_time + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-clock"></i> ' + TEXT.landmark_build_time + '</h4>';
                 html += '<p class="with-dot">' + data.build_time + '</p>';
                 html += '</div>';
             }
             
             if (data.purpose) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-bullseye"></i> ' + (currentLanguage === 'vi' ? 'Mục đích' : 'Purpose') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-bullseye"></i> ' + 'Mục đích' + '</h4>';
                 html += '<p class="with-dot">' + data.purpose + '</p>';
                 html += '</div>';
             }
             
             if (data.architecture) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-building"></i> ' + (currentLanguage === 'vi' ? 'Kiến trúc' : 'Architecture') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-building"></i> ' + 'Kiến trúc' + '</h4>';
                 html += '<p class="with-dot">' + data.architecture + '</p>';
                 html += '</div>';
             }
             
             if (data.contents && data.contents.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-box-open"></i> ' + (currentLanguage === 'vi' ? 'Nội dung' : 'Contents') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-box-open"></i> ' + 'Nội dung' + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.contents.length; i++) {
                     html += '<li>' + data.contents[i] + '</li>';
@@ -2631,7 +2533,7 @@ JSON structure:
             
             if (data.builders && data.builders.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + (currentLanguage === 'vi' ? 'Người xây dựng' : 'Builders') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-users"></i> ' + 'Người xây dựng' + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.builders.length; i++) {
                     html += '<li>' + data.builders[i] + '</li>';
@@ -2642,7 +2544,7 @@ JSON structure:
             
             if (data.dynasty) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-crown"></i> ' + (currentLanguage === 'vi' ? 'Triều đại' : 'Dynasty') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-crown"></i> ' + 'Triều đại' + '</h4>';
                 html += '<p class="with-dot">' + data.dynasty + '</p>';
                 html += '</div>';
             }
@@ -2654,44 +2556,44 @@ JSON structure:
             let html = '';
             
             html += '<div class="info-section">';
-            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + translations[currentLanguage].country_info + ' (' + yearLabel + ')</h4>';
-            html += '<p class="with-dot"><strong>' + (currentLanguage === 'vi' ? 'Tên gọi' : 'Name') + ':</strong> ' + (data.name || translations[currentLanguage].unknown) + '</p>';
-            html += '<p class="with-dot"><strong>' + translations[currentLanguage].position + ':</strong> ' + (data.location || translations[currentLanguage].unknown) + '</p>';
-            if (data.capital) html += '<p class="with-dot"><strong>' + translations[currentLanguage].capital + ':</strong> ' + data.capital + '</p>';
-            if (data.national_day) html += '<p class="with-dot"><strong>' + translations[currentLanguage].national_day + ':</strong> ' + data.national_day + '</p>';
+            html += '<h4 class="section-title"><i class="fas fa-info-circle"></i> ' + TEXT.country_info + ' (' + yearLabel + ')</h4>';
+            html += '<p class="with-dot"><strong>' + 'Tên gọi' + ':</strong> ' + (data.name || TEXT.unknown) + '</p>';
+            html += '<p class="with-dot"><strong>' + TEXT.position + ':</strong> ' + (data.location || TEXT.unknown) + '</p>';
+            if (data.capital) html += '<p class="with-dot"><strong>' + TEXT.capital + ':</strong> ' + data.capital + '</p>';
+            if (data.national_day) html += '<p class="with-dot"><strong>' + TEXT.national_day + ':</strong> ' + data.national_day + '</p>';
             html += '</div>';
             
             if (data.government) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-university"></i> ' + (currentLanguage === 'vi' ? 'Chính thể' : 'Government') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-university"></i> ' + 'Chính thể' + '</h4>';
                 html += '<p class="with-dot">' + data.government + '</p>';
                 html += '</div>';
             }
             
             if (data.economy) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-coins"></i> ' + (currentLanguage === 'vi' ? 'Kinh tế' : 'Economy') + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-coins"></i> ' + 'Kinh tế' + '</h4>';
                 html += '<p class="with-dot">' + data.economy + '</p>';
                 html += '</div>';
             }
             
             if (data.history) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-history"></i> ' + translations[currentLanguage].history + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-history"></i> ' + TEXT.history + '</h4>';
                 html += '<p class="with-dot">' + data.history + '</p>';
                 html += '</div>';
             }
             
             if (data.culture) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-palette"></i> ' + translations[currentLanguage].culture + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-palette"></i> ' + TEXT.culture + '</h4>';
                 html += '<p class="with-dot">' + data.culture + '</p>';
                 html += '</div>';
             }
             
             if (data.notable_people && data.notable_people.length > 0) {
                 html += '<div class="info-section">';
-                html += '<h4 class="section-title"><i class="fas fa-user-tie"></i> ' + translations[currentLanguage].notable_people + '</h4>';
+                html += '<h4 class="section-title"><i class="fas fa-user-tie"></i> ' + TEXT.notable_people + '</h4>';
                 html += '<ul class="yellow-dot-list">';
                 for (let i = 0; i < data.notable_people.length; i++) {
                     html += '<li>' + data.notable_people[i] + '</li>';
@@ -2701,42 +2603,6 @@ JSON structure:
             }
             
             return html;
-        }
-        
-        function generateCountryMarkdown(data) {
-            if (!data) return '# Quốc gia\n- Không có dữ liệu\n';
-            
-            const name = data.name || 'Quốc gia';
-            let md = '# ' + name + '\n';
-            
-            const basicItems = [];
-            if (data.location) basicItems.push(['Vị trí', data.location]);
-            if (data.capital) basicItems.push(['Thủ đô', data.capital]);
-            if (data.national_day) basicItems.push(['Quốc khánh', data.national_day]);
-            if (data.government) basicItems.push(['Chính thể', data.government]);
-            if (data.economy) basicItems.push(['Kinh tế', data.economy]);
-            
-            if (basicItems.length > 0) {
-                md += '- Thông tin cơ bản\n';
-                basicItems.forEach(([k, v]) => {
-                    md += '  - ' + k + ': ' + truncateForMindmap(v, 150) + '\n';
-                });
-            }
-            
-            if (data.history) {
-                md += '- Lịch sử: ' + truncateForMindmap(data.history, 250) + '\n';
-            }
-            if (data.culture) {
-                md += '- Văn hóa: ' + truncateForMindmap(data.culture, 250) + '\n';
-            }
-            if (Array.isArray(data.notable_people) && data.notable_people.length > 0) {
-                md += '- Danh nhân\n';
-                data.notable_people.slice(0, 8).forEach(p => {
-                    md += '  - ' + truncateForMindmap(p, 120) + '\n';
-                });
-            }
-            
-            return md;
         }
         
         function generateCountryNarration(data) {
@@ -2807,7 +2673,6 @@ JSON structure:
                             renderBorders(currentGeoJSON, availableYears[currentYearIndex].year);
                         } else {
                             globe.polygonsData([]);
-                            globe.labelsData([]);
                         }
                     }
                 }
@@ -2818,6 +2683,7 @@ JSON structure:
         
         function clearPreviousData() {
             resultMessages.innerHTML = '';
+            syncMediaExpanded();
             stopSpeechForNewAction();
         }
         
@@ -2825,50 +2691,12 @@ JSON structure:
             const identifyPrompt = `Bạn là AI chuyên phân loại. Hãy xác định chính xác "${query}" thuộc loại nào trong 3 loại: "battle" (trận chiến), "figure" (nhân vật lịch sử), "landmark" (địa điểm/di tích lịch sử). Nếu không thuộc 3 loại trên, trả về "general". CHỈ TRẢ VỀ MỘT TRONG 4 TỪ: battle, figure, landmark, general. Không giải thích thêm.`;
             try {
                 const result = await callAI(identifyPrompt, null, 50, 0.1);
-                const type = result.trim().toLowerCase();
-                if (type === 'battle' || type === 'figure' || type === 'landmark' || type === 'general') {
-                    return type;
-                }
-                return 'general';
+                const type = (result.toLowerCase().match(/battle|figure|landmark|general/) || ['general'])[0];
+                return type;
             } catch (error) {
                 console.error("Lỗi AI phân loại:", error);
                 return 'general';
             }
-        }
-        
-        function truncateForMindmap(text, maxLength = 200) {
-            if (!text) return "";
-            const stringText = text.toString();
-            if (stringText.length <= maxLength) return stringText;
-            return stringText.substring(0, maxLength - 3) + "...";
-        }
-        
-        function truncateMarkdownForMindmap(markdownContent, maxTotalLines = 60) {
-            if (!markdownContent) return '';
-            
-            const lines = markdownContent.split('\n');
-            const result = [];
-            let count = 0;
-            
-            for (const line of lines) {
-                let trimmed = line;
-                if (trimmed.length > 200) {
-                    const prefix = trimmed.match(/^(\s*[-*]\s*)/);
-                    trimmed = prefix 
-                        ? prefix[0] + truncateForMindmap(trimmed.slice(prefix[0].length), 180)
-                        : truncateForMindmap(trimmed, 200);
-                }
-                
-                result.push(trimmed);
-                count++;
-                
-                if (count >= maxTotalLines) {
-                    result.push('...');
-                    break;
-                }
-            }
-            
-            return result.join('\n');
         }
         
         // ==================== CÁC HÀM TẠO UI (BỔ SUNG) ====================
@@ -2920,6 +2748,7 @@ JSON structure:
             
             container.addEventListener('click', () => {
                 container.classList.toggle('expanded');
+                syncMediaExpanded();
             });
             
             return container;
@@ -2929,8 +2758,7 @@ JSON structure:
             if (!query) return null;
             
             try {
-                const lang = currentLanguage === 'vi' ? 'vi' : 'en';
-                const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=original|thumbnail&pithumbsize=800&titles=${encodeURIComponent(query)}`;
+                const searchUrl = `https://vi.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=original|thumbnail&pithumbsize=800&titles=${encodeURIComponent(query)}`;
                 
                 const response = await fetch(searchUrl);
                 const data = await response.json();
@@ -2944,7 +2772,7 @@ JSON structure:
                     if (page.thumbnail?.source) return page.thumbnail.source;
                 }
                 
-                const searchUrl2 = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=800`;
+                const searchUrl2 = `https://vi.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=pageimages&piprop=original|thumbnail&pithumbsize=800`;
                 const res2 = await fetch(searchUrl2);
                 const data2 = await res2.json();
                 const pages2 = data2.query?.pages;
@@ -2969,13 +2797,13 @@ JSON structure:
             
             container.innerHTML = `
                 <div class="audio-controls-title">
-                    <i class="fas fa-volume-up"></i> ${translations[currentLanguage].audio_controls}
+                    <i class="fas fa-volume-up"></i> ${TEXT.audio_controls}
                 </div>
                 <div class="audio-controls-buttons">
-                    <button class="play-audio" title="${translations[currentLanguage].play_audio}">
+                    <button class="play-audio" title="${TEXT.play_audio}">
                         <i class="fas fa-play"></i>
                     </button>
-                    <button class="stop-audio" title="${translations[currentLanguage].stop_audio}">
+                    <button class="stop-audio" title="${TEXT.stop_audio}">
                         <i class="fas fa-stop"></i>
                     </button>
                     <div class="audio-progress">
@@ -3003,7 +2831,7 @@ JSON structure:
                 window.speechSynthesis.cancel();
                 currentSpeechText = text;
                 speechSynthesisUtterance = new SpeechSynthesisUtterance(text);
-                speechSynthesisUtterance.lang = currentLanguage === 'vi' ? 'vi-VN' : 'en-US';
+                speechSynthesisUtterance.lang = 'vi-VN';
                 speechSynthesisUtterance.rate = 1.0;
                 
                 const totalLength = text.length;
@@ -3053,13 +2881,13 @@ JSON structure:
             const mindmapDiv = document.createElement('div');
             mindmapDiv.className = 'mindmap-sieu-ngau';
             
-            const displayTitle = title || translations[currentLanguage].mindmap_title;
+            const displayTitle = title || TEXT.mindmap_title;
             
             mindmapDiv.innerHTML = `
                 <div class="mindmap-title">
                     <span>${displayTitle}</span>
                     <div class="mindmap-controls">
-                        <button class="control-btn expand-mindmap" title="${translations[currentLanguage].zoom_in}">
+                        <button class="control-btn expand-mindmap" title="${TEXT.zoom_in}">
                             <i class="fas fa-expand"></i>
                         </button>
                         <button class="control-btn close-mindmap" title="Đóng" style="display:none;">
@@ -3067,9 +2895,7 @@ JSON structure:
                         </button>
                     </div>
                 </div>
-                <div class="mindmap-content">
-                    <div class="mindmap-container"></div>
-                </div>
+                <div class="mindmap-container"></div>
             `;
             
             const expandBtn = mindmapDiv.querySelector('.expand-mindmap');
@@ -3080,12 +2906,7 @@ JSON structure:
                 mindmapDiv.classList.add('expanded');
                 expandBtn.style.display = 'none';
                 closeBtn.style.display = 'flex';
-                setTimeout(() => {
-                    const svg = mindmapDiv.querySelector('svg');
-                    if (svg && svg.__markmap) {
-                        svg.__markmap.fit();
-                    }
-                }, 100);
+                syncMediaExpanded();
             });
             
             closeBtn.addEventListener('click', (e) => {
@@ -3093,12 +2914,7 @@ JSON structure:
                 mindmapDiv.classList.remove('expanded');
                 expandBtn.style.display = 'flex';
                 closeBtn.style.display = 'none';
-                setTimeout(() => {
-                    const svg = mindmapDiv.querySelector('svg');
-                    if (svg && svg.__markmap) {
-                        svg.__markmap.fit();
-                    }
-                }, 100);
+                syncMediaExpanded();
             });
             
             mindmapDiv.addEventListener('click', (e) => {
@@ -3107,58 +2923,11 @@ JSON structure:
                     mindmapDiv.classList.add('expanded');
                     expandBtn.style.display = 'none';
                     closeBtn.style.display = 'flex';
-                    setTimeout(() => {
-                        const svg = mindmapDiv.querySelector('svg');
-                        if (svg && svg.__markmap) svg.__markmap.fit();
-                    }, 100);
+                    syncMediaExpanded();
                 }
             });
             
             return mindmapDiv;
-        }
-        
-        async function renderMarkmap(container, markdownContent, query) {
-            if (!transformer) {
-                const { Transformer } = window.markmap;
-                transformer = new Transformer();
-            }
-            
-            const { Markmap } = window.markmap;
-            const { root } = transformer.transform(markdownContent);
-            
-            const svgContainer = container.querySelector('.mindmap-container') 
-                               || container.querySelector('.mindmap-content')
-                               || container;
-            
-            svgContainer.innerHTML = '';
-            
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.style.width = '100%';
-            svg.style.height = '100%';
-            svg.style.display = 'block';
-            svgContainer.appendChild(svg);
-            
-            const mm = Markmap.create(svg, {
-                autoFit: true,
-                duration: 300,
-                maxWidth: 300,
-                color: (node) => {
-                    const colors = ['#d32f2f', '#e53935', '#f44336', '#ef5350', '#e57373'];
-                    return colors[Math.min(node.state?.depth || 0, colors.length - 1)];
-                },
-                paddingX: 16,
-                spacingVertical: 5,
-                spacingHorizontal: 80,
-                initialExpandLevel: 3
-            }, root);
-            
-            svg.__markmap = mm;
-            
-            setTimeout(() => {
-                try { mm.fit(); } catch (e) {}
-            }, 200);
-            
-            return mm;
         }
         
         // ==================== HANDLE SUBMIT ====================
@@ -3181,7 +2950,7 @@ JSON structure:
                     const resultContainer = createResultContainer(query);
                     const infoDiv = document.createElement('div');
                     infoDiv.className = 'info-panel-content';
-                    infoDiv.innerHTML = '<p class="with-dot">' + translations[currentLanguage].non_history_error + '</p>';
+                    infoDiv.innerHTML = '<p class="with-dot">' + TEXT.non_history_error + '</p>';
                     resultContainer.querySelector('.result-content').appendChild(infoDiv);
                     resultMessages.appendChild(resultContainer);
                     hideLoadingScreen();
@@ -3190,12 +2959,12 @@ JSON structure:
                 
                 const systemPrompt = `Bạn là một nhà sử học am hiểu về lịch sử thế giới và Việt Nam. Trả lời chính xác, không dùng markdown.`;
                 let prompt = '';
-                let mindmapTitle = translations[currentLanguage].mindmap_title;
+                let mindmapTitle = TEXT.mindmap_title;
                 
                 if (type === 'battle') {
-                    mindmapTitle = translations[currentLanguage].mindmap_title;
+                    mindmapTitle = TEXT.mindmap_title;
                     prompt = `
-RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the battle "${query}" in ${currentLanguage === 'vi' ? 'Vietnamese' : 'English'}.
+RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the battle "${query}" in Vietnamese.
 
 JSON structure:
 {
@@ -3218,9 +2987,9 @@ JSON structure:
 }
                     `;
                 } else if (type === 'figure') {
-                    mindmapTitle = translations[currentLanguage].figure_mindmap_title;
+                    mindmapTitle = TEXT.figure_mindmap_title;
                     prompt = `
-RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the historical figure "${query}" in ${currentLanguage === 'vi' ? 'Vietnamese' : 'English'}.
+RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the historical figure "${query}" in Vietnamese.
 
 JSON structure:
 {
@@ -3240,9 +3009,9 @@ JSON structure:
 }
                     `;
                 } else if (type === 'landmark') {
-                    mindmapTitle = translations[currentLanguage].landmark_mindmap_title;
+                    mindmapTitle = TEXT.landmark_mindmap_title;
                     prompt = `
-RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the landmark "${query}" in ${currentLanguage === 'vi' ? 'Vietnamese' : 'English'}.
+RESPOND EXCLUSIVELY IN VALID JSON FORMAT — UNDER NO CIRCUMSTANCES MAY YOU INCLUDE ANY EXTRA TEXT, EXPLANATION, COMMENTARY, PREFIX, SUFFIX, OR FORMATTING OUTSIDE OF THE JSON STRUCTURE. ANY DEVIATION IS STRICTLY FORBIDDEN. Provide detailed information about the landmark "${query}" in Vietnamese.
 
 JSON structure:
 {
@@ -3260,26 +3029,13 @@ JSON structure:
                     `;
                 }
                 
+                // AI nội dung và AI sơ đồ chạy cùng lúc
+                const typeLabels = { battle: 'trận chiến', figure: 'nhân vật lịch sử', landmark: 'địa danh lịch sử' };
+                const mindmapPromise = generateMindmapData(query, typeLabels[type]);
                 const botReply = await callAI(prompt, systemPrompt, 4096, 0.3);
                 console.log("Phản hồi AI:", botReply);
                 
-                let jsonStr = botReply;
-                if (jsonStr.includes('```json')) {
-                    jsonStr = jsonStr.split('```json')[1].split('```')[0].trim();
-                } else if (jsonStr.includes('```')) {
-                    jsonStr = jsonStr.split('```')[1].split('```')[0].trim();
-                }
-                
-                let parsedData;
-                try {
-                    parsedData = JSON.parse(jsonStr);
-                } catch (e) {
-                    jsonStr = jsonStr.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":');
-                    jsonStr = jsonStr.replace(/'/g, '"');
-                    jsonStr = jsonStr.replace(/,\s*}/g, '}');
-                    jsonStr = jsonStr.replace(/,\s*]/g, ']');
-                    parsedData = JSON.parse(jsonStr);
-                }
+                const parsedData = parseAIJson(botReply);
                 
                 const resultContainer = createResultContainer(parsedData.name || query);
                 
@@ -3309,17 +3065,7 @@ JSON structure:
                 const mindmapDiv = createMindmapContainerSieuNgau(parsedData.name || query, mindmapTitle);
                 resultContainer.querySelector('.result-content').appendChild(mindmapDiv);
                 
-                let markdownContent = '';
-                if (type === 'battle') {
-                    markdownContent = generateBattleMarkdown(parsedData);
-                } else if (type === 'figure') {
-                    markdownContent = generateFigureMarkdown(parsedData);
-                } else if (type === 'landmark') {
-                    markdownContent = generateLandmarkMarkdown(parsedData);
-                }
-                
-                const truncatedMarkdown = truncateMarkdownForMindmap(markdownContent);
-                await renderMarkmap(mindmapDiv, truncatedMarkdown, parsedData.name || query);
+                renderMindmap(mindmapDiv, await mindmapPromise);
                 enhanceMindmapWithSaveButton(mindmapDiv, parsedData.name || query);
                 
                 let narrationText = '';
@@ -3339,110 +3085,12 @@ JSON structure:
                 const resultContainer = createResultContainer(query);
                 const infoDiv = document.createElement('div');
                 infoDiv.className = 'info-panel-content';
-                infoDiv.innerHTML = '<p class="with-dot">' + translations[currentLanguage].processing_error + ' ' + err.message + '</p>';
+                infoDiv.innerHTML = '<p class="with-dot">' + TEXT.processing_error + ' ' + err.message + '</p>';
                 resultContainer.querySelector('.result-content').appendChild(infoDiv);
                 resultMessages.appendChild(resultContainer);
             } finally {
                 hideLoadingScreen();
             }
-        }
-        
-        function generateBattleMarkdown(data) {
-            let md = '# ' + (data.name || 'Trận chiến') + '\n';
-            if (data.time) md += '- Thời gian: ' + truncateForMindmap(data.time, 100) + '\n';
-            if (data.location) md += '- Địa điểm: ' + truncateForMindmap(data.location, 100) + '\n';
-            if (data.summary) md += '- Tóm tắt: ' + truncateForMindmap(data.summary, 200) + '\n';
-            if (data.factions && data.factions.length > 0) {
-                md += '- Các phe\n';
-                data.factions.forEach(f => {
-                    md += '  - ' + truncateForMindmap(f, 100) + '\n';
-                });
-            }
-            if (data.troops) md += '- Quân số: ' + truncateForMindmap(data.troops, 150) + '\n';
-            if (data.commanders) {
-                md += '- Chỉ huy\n';
-                Object.keys(data.commanders).forEach(k => {
-                    md += '  - ' + truncateForMindmap(k, 80) + ': ' + truncateForMindmap(data.commanders[k], 100) + '\n';
-                });
-            }
-            if (data.tactics) md += '- Chiến thuật: ' + truncateForMindmap(data.tactics, 200) + '\n';
-            if (data.casualties) md += '- Thương vong: ' + truncateForMindmap(data.casualties, 150) + '\n';
-            if (data.timeline && data.timeline.length > 0) {
-                md += '- Diễn biến\n';
-                data.timeline.forEach((t, i) => {
-                    md += '  - ' + (i + 1) + '. ' + truncateForMindmap(t, 120) + '\n';
-                });
-            }
-            if (data.outcome) md += '- Kết quả: ' + truncateForMindmap(data.outcome, 150) + '\n';
-            if (data.significance) md += '- Ý nghĩa: ' + truncateForMindmap(data.significance, 200) + '\n';
-            if (data.heroes && data.heroes.length > 0) {
-                md += '- Anh hùng\n';
-                data.heroes.forEach(h => {
-                    md += '  - ' + truncateForMindmap(h, 100) + '\n';
-                });
-            }
-            return md;
-        }
-        
-        function generateFigureMarkdown(data) {
-            let md = '# ' + (data.name || 'Nhân vật') + '\n';
-            if (data.time) md += '- Thời gian sống: ' + truncateForMindmap(data.time, 100) + '\n';
-            if (data.location) md += '- Nơi sinh: ' + truncateForMindmap(data.location, 100) + '\n';
-            if (data.biography) md += '- Tiểu sử: ' + truncateForMindmap(data.biography, 250) + '\n';
-            if (data.family && data.family.length > 0) {
-                md += '- Gia đình\n';
-                data.family.forEach(f => {
-                    md += '  - ' + truncateForMindmap(f, 100) + '\n';
-                });
-            }
-            if (data.education && data.education.length > 0) {
-                md += '- Học vấn\n';
-                data.education.forEach(e => {
-                    md += '  - ' + truncateForMindmap(e, 100) + '\n';
-                });
-            }
-            if (data.career && data.career.length > 0) {
-                md += '- Sự nghiệp\n';
-                data.career.forEach(c => {
-                    md += '  - ' + truncateForMindmap(c, 100) + '\n';
-                });
-            }
-            if (data.achievements && data.achievements.length > 0) {
-                md += '- Thành tựu\n';
-                data.achievements.forEach(a => {
-                    md += '  - ' + truncateForMindmap(a, 100) + '\n';
-                });
-            }
-            if (data.quotes && data.quotes.length > 0) {
-                md += '- Câu nói\n';
-                data.quotes.forEach(q => {
-                    md += '  - "' + truncateForMindmap(q, 120) + '"\n';
-                });
-            }
-            if (data.legacy) md += '- Di sản: ' + truncateForMindmap(data.legacy, 200) + '\n';
-            return md;
-        }
-        
-        function generateLandmarkMarkdown(data) {
-            let md = '# ' + (data.name || 'Địa danh') + '\n';
-            if (data.location) md += '- Địa điểm: ' + truncateForMindmap(data.location, 100) + '\n';
-            if (data.build_time) md += '- Thời gian xây: ' + truncateForMindmap(data.build_time, 100) + '\n';
-            if (data.purpose) md += '- Mục đích: ' + truncateForMindmap(data.purpose, 150) + '\n';
-            if (data.architecture) md += '- Kiến trúc: ' + truncateForMindmap(data.architecture, 200) + '\n';
-            if (data.contents && data.contents.length > 0) {
-                md += '- Nội dung\n';
-                data.contents.forEach(c => {
-                    md += '  - ' + truncateForMindmap(c, 120) + '\n';
-                });
-            }
-            if (data.builders && data.builders.length > 0) {
-                md += '- Người xây dựng\n';
-                data.builders.forEach(b => {
-                    md += '  - ' + truncateForMindmap(b, 100) + '\n';
-                });
-            }
-            if (data.dynasty) md += '- Triều đại: ' + truncateForMindmap(data.dynasty, 100) + '\n';
-            return md;
         }
         
         function generateBattleNarration(data) {
