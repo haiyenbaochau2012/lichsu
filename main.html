@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -769,7 +768,7 @@
 
             <!-- Admin button (chỉ hiện với admin) -->
             <div class="admin-bar hidden" id="adminBar">
-                <a href="https://haiyenbaochau2012.github.io/lichsu/admin" class="admin-btn">
+                <a href="https://haiyenbaochau2012.github.io/cosu/admin" class="admin-btn">
                     <i class="fas fa-shield-alt"></i> Trang Quản trị Admin
                 </a>
             </div>
@@ -780,7 +779,7 @@
             </div>
             <div class="cards-grid">
                 <!-- Lớp học -->
-                <a href="https://haiyenbaochau2012.github.io/lichsu/lop" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/lop" class="feature-card">
                     <div class="feature-icon icon-orange">
                         <i class="fas fa-chalkboard-teacher"></i>
                     </div>
@@ -790,7 +789,7 @@
                 </a>
 
                 <!-- Tạo - Làm đề -->
-                <a href="https://haiyenbaochau2012.github.io/lichsu/de" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/de" class="feature-card">
                     <div class="feature-icon icon-blue">
                         <i class="fas fa-file-alt"></i>
                     </div>
@@ -800,7 +799,7 @@
                 </a>
 
                 <!-- Chatbot AI -->
-                <a href="https://haiyenbaochau2012.github.io/lichsu/chat" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/chat" class="feature-card">
                     <div class="feature-icon icon-purple">
                         <i class="fas fa-robot"></i>
                     </div>
@@ -816,7 +815,7 @@
             <div class="section-title">
                 <i class="fas fa-map-marked-alt"></i> Phần 2 • Bản đồ lịch sử
             </div>
-            <a href="https://haiyenbaochau2012.github.io/lichsu/map" class="map-card" target="_blank">
+            <a href="https://haiyenbaochau2012.github.io/Lisu-AI/map" class="map-card" target="_blank">
                 <div class="map-icon">
                     <i class="fas fa-globe-asia"></i>
                 </div>
@@ -1118,7 +1117,11 @@
 #lpRoot .bar{height:8px;background:var(--gray-100);border-radius:8px;overflow:hidden;margin:4px 0 10px}
 #lpRoot .bar i{display:block;height:100%}
 #lpRoot button{padding:9px 14px;border:0;border-radius:9px;background:var(--primary-dark);color:#fff;font-weight:600;cursor:pointer;margin:4px 6px 4px 0}
-#lpRoot label{display:block;margin:6px 0;cursor:pointer}
+#lpRoot label{display:flex;align-items:flex-start;gap:10px;margin:6px 0;cursor:pointer}
+#lpRoot input[type=checkbox],#lpRoot input[type=radio]{flex:0 0 18px;width:18px;height:18px;margin:2px 0 0;padding:0}
+#lpRoot .task{padding:10px 0;border-bottom:1px solid var(--gray-100)}
+#lpRoot .task label{margin:0 0 6px}
+#lpRoot .task button{margin-left:28px}
 </style>
 <script>
 (() => {
@@ -1133,6 +1136,22 @@ function getAPIKey() {
 const isTeacher = () => currentProfile?.role === 'teacher';
 const ms = t => t?.toMillis ? t.toMillis() : (t || 0);
 const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+
+const KINDS = ['Ghi nhớ kiến thức', 'Sự kiện', 'Mốc thời gian', 'Bản chất và nguyên nhân'];
+// Gộp mọi kiểu nhãn AI trả về vào đúng 4 dạng
+function normKind(k) {
+  const s = String(k || '').normalize('NFC').toLowerCase();
+  if (!s) return '';
+  if (/mốc/.test(s)) return KINDS[2];
+  if (/bản chất|nguyên nhân|thông hiểu|vận dụng/.test(s)) return KINDS[3];
+  if (/sự kiện/.test(s)) return KINDS[1];
+  return KINDS[0];
+}
+const isMixed = t => /^\s*(tổng hợp\s*(:|$)|lịch sử việt nam và thế giới tổng hợp)/i.test(String(t || '').normalize('NFC'));
+const topicOf = x => [x.topic, prof.tags[x.key]?.t].find(t => t && !isMixed(t)) || (x.mixed ? '' : x.exam || 'Khác');
+// Bỏ câu có con số điểm do AI tự viết; số liệu chỉ lấy từ phép tính của trang
+const noNumbers = s => String(s || '').split(/(?<=[.!?])\s+/).filter(c => !/\d+([.,]\d+)?\s*(%|\/\s*\d|điểm|câu)|điểm\s*(số\s*)?\d/i.test(c)).join(' ');
+const weekTitle = s => String(s || '').normalize('NFC').replace(/^(\s*tuần\s*\d+\s*([:.\-–—]\s*|$))+/i, '').trim();
 
 async function ai(prompt) {
   const r = await fetch('https://api.shopaikey.com/v1/chat/completions', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + getAPIKey()},
@@ -1170,13 +1189,16 @@ async function loadSubs() {
     const r = ratio(q, s), key = s.examId + '_' + q.id;
     if (r !== null) out.push({key, r, q: q.question, exam: s.examTitle, sid: s.studentId, name: s.studentName, at: ms(s.submittedAt), attempt: s.examId + s.studentId + ms(s.submittedAt)});
   }));
-  if (!isTeacher()) (prof.practice || []).forEach(p => p.results.forEach((x, i) => out.push({key: 'p' + p.at + '_' + i, r: x.r, q: x.q, k: x.k, topic: p.topic, exam: 'Luyện tập: ' + p.topic, at: p.at, attempt: 'p' + p.at})));
+  if (!isTeacher()) (prof.practice || []).forEach(p => p.results.forEach((x, i) => {
+    const mixed = isMixed(p.topic);
+    out.push({key: 'p' + p.at + '_' + i, r: x.r, q: x.q, k: x.k, mixed, topic: mixed ? (isMixed(x.t) ? '' : x.t || '') : p.topic, exam: mixed ? 'Luyện tập tổng hợp' : 'Luyện tập: ' + p.topic, at: p.at, attempt: 'p' + p.at});
+  }));
   return out.sort((a, b) => a.at - b.at);
 }
 
 function group(list) {
   const m = {};
-  list.forEach(x => { const t = x.topic || prof.tags[x.key]?.t || x.exam || 'Khác'; (m[t] = m[t] || []).push(x); });
+  list.forEach(x => { const t = topicOf(x); if (t) (m[t] = m[t] || []).push(x); });
   return Object.entries(m).map(([name, a]) => {
     const last = a.slice(-12), score = Math.round(avg(last.map(x => x.r)) * 100);
     const enough = a.length >= 5 && new Set(a.map(x => x.attempt)).size >= 2;
@@ -1184,11 +1206,11 @@ function group(list) {
     const half = Math.floor(a.length / 2), diff = a.length >= 6 ? avg(a.slice(half).map(x => x.r)) - avg(a.slice(0, half).map(x => x.r)) : 0;
     const trend = diff > .1 ? ', đang tiến bộ' : diff < -.1 ? ', đang giảm' : '';
     const drills = new Set(a.filter(x => x.topic).map(x => x.attempt)).size;
-    return {name, score, n: a.length, level, enough, trend, drills, wrong: a.filter(x => x.r < .5).slice(-3).map(x => x.q)};
+    return {name, score, used: last.length, n: a.length, level, enough, trend, drills, wrong: a.filter(x => x.r < .5).slice(-3).map(x => x.q)};
   }).sort((a, b) => a.score - b.score);
 }
 
-const bar = t => `<div><b>${esc(t.name)}</b>: ${t.level} (${t.score}%, ${t.n} câu${t.trend})<div class="bar"><i style="width:${t.score}%;background:var(--${t.score >= 80 ? 'success' : t.score >= 50 ? 'primary' : 'danger'})"></i></div></div>`;
+const bar = t => `<div><b>${esc(t.name)}</b>: ${t.level} (${t.score}%, ${t.used && t.used < t.n ? `tính trên ${t.used} câu gần nhất, tổng ${t.n} câu` : `${t.n} câu`}${t.trend})<div class="bar"><i style="width:${t.score}%;background:var(--${t.score >= 80 ? 'success' : t.score >= 50 ? 'primary' : 'danger'})"></i></div></div>`;
 const list = a => a.length ? a.map(bar).join('') : '<p>Chưa có.</p>';
 function chart(a) {
   const m = {};
@@ -1201,7 +1223,7 @@ function chart(a) {
 
 function kinds(a) {
   const m = {};
-  a.forEach(x => { const k = x.k || prof.tags[x.key]?.k; if (k) (m[k] = m[k] || []).push(x.r); });
+  a.forEach(x => { const k = normKind(x.k || prof.tags[x.key]?.k); if (k) (m[k] = m[k] || []).push(x.r); });
   return Object.entries(m).map(([name, v]) => ({name, score: Math.round(avg(v) * 100), n: v.length, trend: ''})).map(t => ({...t, level: t.n < 5 ? 'Chưa đủ dữ liệu' : t.score >= 80 ? 'Tốt' : t.score >= 50 ? 'Trung bình' : 'Hay nhầm'}));
 }
 
@@ -1221,16 +1243,26 @@ function recent() {
 }
 const context = () => JSON.stringify({chuDe: topics.slice(0, 10).map(t => ({ten: t.name, diem: t.score, soCau: t.n, mucDo: t.level})), baiGanDay: recent()});
 
+const REVIEW_V = 2;
+const fact = t => `${t.name}: ${t.level.toLowerCase()}, đúng ${t.score}% (${t.used} câu gần nhất)`;
+
 async function review() {
-  const r = await ai(`Bạn là gia sư Lịch sử tận tâm, xưng "mình", gọi "bạn". Dựa đúng vào dữ liệu này, không bịa điểm, dữ liệu ít thì nói rõ chưa đủ để kết luận: ${context()}. Chỉ trả JSON {"overall":"nhận xét và đánh giá xu hướng","strengths":[""],"weaknesses":[""],"actions":["việc nên làm tiếp"],"cheer":"lời khuyên, động viên"}.`);
-  prof.review = {...r, sig: lastSig(), at: Date.now()};
+  const data = JSON.stringify({chuDe: topics.slice(0, 10).map(t => ({ten: t.name, mucDo: t.level, xuHuong: t.trend})), cauSaiGanDay: recent().flatMap(b => b.cauSai).slice(-10)});
+  const r = await ai(`Bạn là gia sư Lịch sử tận tâm, xưng "mình", gọi "bạn". Dựa đúng vào dữ liệu này: ${data}. KHÔNG viết bất kỳ con số điểm, tỉ lệ hay số câu nào. Chủ đề "Chưa đủ dữ liệu" thì không kết luận mạnh hay yếu. Chỉ trả JSON {"overall":"nhận xét xu hướng","actions":["việc nên làm tiếp"],"cheer":"lời động viên"}.`);
+  prof.review = {v: REVIEW_V, overall: noNumbers(r.overall), actions: (r.actions || []).map(noNumbers).filter(Boolean), cheer: noNumbers(r.cheer), sig: lastSig(), at: Date.now()};
   await save();
 }
 
 async function makePlan() {
   const goal = $('lpGoal').value.trim() || 'Nắm chắc các phần còn yếu', weeks = +$('lpWeeks').value;
-  const r = await ai(`Lập lộ trình học Lịch sử ${weeks} tuần. Mục tiêu: ${goal}. Ưu tiên phần yếu, bớt phần đã thành thạo, mỗi tuần 3 nhiệm vụ cụ thể, tuần cuối có kiểm tra đánh giá. Dữ liệu: ${context()}. Chỉ trả JSON {"weeks":[{"title":"","tasks":[{"text":"","topic":"chủ đề luyện tập"}]}]}.`);
-  prof.course = {goal, weeks: r.weeks};
+  let list = [];
+  // AI hay trả thiếu tuần nên kiểm tra số tuần và yêu cầu làm lại
+  for (let i = 0; i < 3 && list.length < weeks; i++) {
+    const r = await ai(`Lập lộ trình học Lịch sử. Mảng "weeks" BẮT BUỘC có đúng ${weeks} phần tử, không được gộp tuần. Mục tiêu: ${goal}. Ưu tiên phần yếu, bớt phần đã thành thạo, mỗi tuần đúng 3 nhiệm vụ cụ thể, tuần cuối có kiểm tra đánh giá. "title" không ghi chữ "Tuần" hay số tuần. "topic" là một chủ đề đơn, không bắt đầu bằng "Tổng hợp:" trừ bài kiểm tra cuối. Dữ liệu: ${context()}. Chỉ trả JSON {"weeks":[{"title":"","tasks":[{"text":"","topic":""}]}]}.`);
+    list = (r.weeks || []).filter(w => w.tasks?.length);
+  }
+  if (list.length < weeks) throw new Error(`AI chưa tạo đủ ${weeks} tuần. Hãy bấm lại.`);
+  prof.course = {goal, n: weeks, weeks: list.slice(0, weeks)};
   await save();
 }
 
@@ -1246,12 +1278,14 @@ async function ask() {
 function mentor() {
   const v = prof.review, c = prof.course;
   let h = '';
+  const strong = topics.filter(t => t.enough && t.score >= 65).map(fact);
+  const weak = topics.filter(t => t.enough && t.score < 65).map(fact);
   if (items.length) {
-    h += `<div class="box"><h3>Nhận xét bài làm gần đây</h3>${v ? `<p>${esc(v.overall)}</p><b>Điểm mạnh</b>${ul(v.strengths)}<b>Cần cải thiện</b>${ul(v.weaknesses)}<b>Nên làm tiếp</b>${ul(v.actions)}<p>${esc(v.cheer)}</p>` : '<p>Chưa có nhận xét.</p>'}<button id="lpReview">Nhận xét lại</button></div>`;
-    h += `<div class="box"><h3>Lộ trình theo mục tiêu</h3><input id="lpGoal" maxlength="150" placeholder="Ví dụ: đạt 8 điểm thi học kỳ" value="${esc(c?.goal)}" style="width:100%;padding:9px;margin-bottom:6px"><select id="lpWeeks"><option value="2">2 tuần</option><option value="4" selected>4 tuần</option><option value="8">8 tuần</option></select> <button id="lpMake">${c ? 'Cập nhật lộ trình' : 'Tạo lộ trình'}</button>`;
+    h += `<div class="box"><h3>Nhận xét bài làm gần đây</h3>${v?.v === REVIEW_V ? `<p>${esc(v.overall)}</p>` : '<p>Chưa có nhận xét.</p>'}<b>Điểm mạnh</b>${strong.length ? ul(strong) : '<p>Chưa có chủ đề nào đủ dữ liệu để xếp là điểm mạnh.</p>'}<b>Cần cải thiện</b>${weak.length ? ul(weak) : '<p>Chưa thấy chủ đề yếu rõ rệt.</p>'}${v?.v === REVIEW_V ? `<b>Nên làm tiếp</b>${ul(v.actions)}<p>${esc(v.cheer)}</p>` : ''}<button id="lpReview">Nhận xét lại</button></div>`;
+    h += `<div class="box"><h3>Lộ trình theo mục tiêu</h3><input id="lpGoal" maxlength="150" placeholder="Ví dụ: đạt 8 điểm thi học kỳ" value="${esc(c?.goal)}" style="width:100%;padding:9px;margin-bottom:6px"><select id="lpWeeks">${[2, 4, 8].map(n => `<option value="${n}" ${n === (c?.n || 4) ? 'selected' : ''}>${n} tuần</option>`).join('')}</select> <button id="lpMake">${c ? 'Cập nhật lộ trình' : 'Tạo lộ trình'}</button>`;
     if (c) {
       const all = c.weeks.flatMap(w => w.tasks), done = all.filter(t => t.done).length;
-      h += `<p>Đã xong ${done}/${all.length} nhiệm vụ</p><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%;background:var(--success)"></i></div>` + c.weeks.map((w, i) => `<details ${w.tasks.some(t => !t.done) ? 'open' : ''}><summary>Tuần ${i + 1}: ${esc(w.title)}</summary>${w.tasks.map((t, j) => `<label><input type="checkbox" data-w="${i}" data-t="${j}" ${t.done ? 'checked' : ''}> ${esc(t.text)}</label><button data-p="${esc(t.topic)}">Luyện tập</button>`).join('')}</details>`).join('');
+      h += `<p>Đã xong ${done}/${all.length} nhiệm vụ</p><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%;background:var(--success)"></i></div>` + c.weeks.map((w, i) => `<details ${w.tasks.some(t => !t.done) ? 'open' : ''}><summary>Tuần ${i + 1}${weekTitle(w.title) ? ': ' + esc(weekTitle(w.title)) : ''}</summary>${w.tasks.map((t, j) => `<div class="task"><label><input type="checkbox" data-w="${i}" data-t="${j}" ${t.done ? 'checked' : ''}><span>${esc(t.text)}</span></label><button data-p="${esc(t.topic)}">Luyện tập</button></div>`).join('')}</details>`).join('');
     }
     h += '</div>';
   }
@@ -1273,7 +1307,7 @@ function render() {
     items.forEach(x => (s[x.sid] = s[x.sid] || []).push(x));
     h += `<div class="box"><h3>Nên tăng cường giảng dạy</h3><p>${esc(topics.filter(t => t.enough && t.score < 65).map(t => t.name).join('; ') || 'Chưa phát hiện chủ đề yếu rõ rệt.')}</p></div><div class="box"><h3>Từng học sinh</h3>${Object.values(s).map(a => `<details><summary>${esc(a[0].name)}: ${Math.round(avg(a.map(x => x.r)) * 100)}% (${a.length} câu)</summary>${chart(a)}${list(group(a))}</details>`).join('')}</div>`;
   } else {
-    h += `<div class="box"><h3>Nhiệm vụ tiếp theo</h3>${prof.advice ? `<p>${esc(prof.advice)}</p>` : ''}<ol>${plan().map(s => `<li><b>${esc(s.topic)}</b>: ${s.task}<br><button data-p="${esc(s.topic)}">Bắt đầu luyện tập</button></li>`).join('') || '<li>Các chủ đề đều tốt.</li>'}</ol><button data-p="Tổng hợp: ${esc(topics.slice(0, 5).map(t => t.name).join(', '))}">Làm bài kiểm tra đánh giá lại</button></div>`;
+    h += `<div class="box"><h3>Nhiệm vụ tiếp theo</h3>${prof.advice ? `<p>${esc(noNumbers(prof.advice))}</p>` : ''}<ol>${plan().map(s => `<li><b>${esc(s.topic)}</b>: ${s.task}<br><button data-p="${esc(s.topic)}">Bắt đầu luyện tập</button></li>`).join('') || '<li>Các chủ đề đều tốt.</li>'}</ol><button data-p="Tổng hợp: ${esc(topics.slice(0, 5).map(t => t.name).join(', '))}">Làm bài kiểm tra đánh giá lại</button></div>`;
   }
   if (!isTeacher()) h += mentor();
   root.innerHTML = h + '<div id="lpQuiz"></div>';
@@ -1281,19 +1315,19 @@ function render() {
 
 async function analyze() {
   const seen = new Set();
-  const todo = items.filter(x => !x.topic && !prof.tags[x.key] && !seen.has(x.key) && seen.add(x.key)).slice(-60);
+  const todo = items.filter(x => !x.topic && (!prof.tags[x.key] || isMixed(prof.tags[x.key].t)) && !seen.has(x.key) && seen.add(x.key)).slice(-60);
   if (todo.length) {
-    const names = [...new Set(Object.values(prof.tags).map(t => t.t))];
-    const res = await ai(`Phân loại câu hỏi Lịch sử theo chủ đề/giai đoạn ngắn gọn. Ưu tiên dùng lại tên: ${names.join('; ')}. Với mỗi câu thêm k là một trong: Ghi nhớ kiến thức, Sự kiện, Mốc thời gian, Bản chất và nguyên nhân. Chỉ trả JSON {"tags":[{"i":0,"t":"chủ đề","k":"dạng"}]}.\n${todo.map((x, i) => i + '. ' + x.q).join('\n')}`);
-    res.tags.forEach(g => { if (todo[g.i]) prof.tags[todo[g.i].key] = {t: String(g.t), k: String(g.k || '')}; });
+    const names = [...new Set([...Object.values(prof.tags).map(t => t.t), ...topics.map(t => t.name)])].filter(t => !isMixed(t));
+    const res = await ai(`Phân loại câu hỏi Lịch sử theo chủ đề lớn (một bài hoặc một giai đoạn, tối đa 8 từ, không dùng dấu |, không gộp nhiều chủ đề, không ghi Tổng hợp). Gom các câu gần nhau vào cùng một chủ đề. Ưu tiên dùng lại tên: ${names.join('; ')}. Với mỗi câu thêm k là một trong: Ghi nhớ kiến thức, Sự kiện, Mốc thời gian, Bản chất và nguyên nhân. Chỉ trả JSON {"tags":[{"i":0,"t":"chủ đề","k":"dạng"}]}.\n${todo.map((x, i) => i + '. ' + x.q).join('\n')}`);
+    res.tags.forEach(g => { if (todo[g.i]) prof.tags[todo[g.i].key] = {t: String(g.t), k: normKind(g.k)}; });
   }
   topics = group(items);
   if (!isTeacher()) {
     const weak = topics.filter(t => t.enough && t.score < 65).slice(0, 4);
     if (weak.length) {
-      const res = await ai(`Học sinh yếu các chủ đề sau, kèm câu từng sai: ${JSON.stringify(weak)}. Nêu nguyên nhân CÓ THỂ (nhớ kiến thức, nhầm sự kiện, nhầm mốc thời gian, chưa hiểu bản chất) và cách ôn, tối đa 120 từ. Không tự đặt ra điểm số. Chỉ trả JSON {"advice":"..."}.`);
-      prof.advice = res.advice;
-      prof.history = [...prof.history, {at: Date.now(), advice: res.advice}].slice(-10);
+      const res = await ai(`Học sinh yếu các chủ đề sau, kèm câu từng sai: ${JSON.stringify(weak.map(t => ({ten: t.name, cauSai: t.wrong})))}. Nêu nguyên nhân CÓ THỂ (nhớ kiến thức, nhầm sự kiện, nhầm mốc thời gian, chưa hiểu bản chất) và cách ôn, tối đa 120 từ. Không tự đặt ra điểm số. Chỉ trả JSON {"advice":"..."}.`);
+      prof.advice = noNumbers(res.advice);
+      prof.history = [...prof.history, {at: Date.now(), advice: prof.advice}].slice(-10);
     } else prof.advice = '';
   }
   await save();
@@ -1311,8 +1345,10 @@ async function practice(topic) {
   const t = topics.find(x => x.name === topic), s = t ? t.score : 50;
   const level = s < 50 ? 'nhận biết và thông hiểu' : s < 80 ? 'thông hiểu và vận dụng thấp' : 'vận dụng thấp và vận dụng cao';
   const n = !t || s < 50 ? 10 : 6;
+  const mixed = isMixed(topic), names = topics.map(x => x.name);
+  const tagRule = mixed ? ` Mỗi câu thêm "t" là tên một chủ đề đơn${names.length ? ', ưu tiên trong: ' + names.join('; ') : ''}.` : '';
   const old = items.filter(x => x.topic === topic || prof.tags[x.key]?.t === topic).slice(-15).map(x => x.q);
-  const res = await ai(`Tạo ${n} câu trắc nghiệm Lịch sử về "${topic}", mức ${level}. Không lặp các câu: ${JSON.stringify(old)}. Chỉ trả JSON {"questions":[{"question":"","options":[{"text":"","correct":true}],"explanation":"","k":"Ghi nhớ kiến thức | Sự kiện | Mốc thời gian | Bản chất và nguyên nhân"}]}, mỗi câu 4 lựa chọn, đúng 1.`);
+  const res = await ai(`Tạo ${n} câu trắc nghiệm Lịch sử về "${topic}", mức ${level}. Không lặp các câu: ${JSON.stringify(old)}. Chỉ trả JSON {"questions":[{"question":"","options":[{"text":"","correct":true}],"explanation":"","k":"Ghi nhớ kiến thức | Sự kiện | Mốc thời gian | Bản chất và nguyên nhân"}]}, mỗi câu 4 lựa chọn, đúng 1.${tagRule}`);
   const qs = res.questions.filter(q => q.options?.length === 4 && q.options.filter(o => o.correct === true).length === 1);
   if (!qs.length) throw new Error('AI trả về câu hỏi chưa đúng định dạng. Hãy thử lại.');
   $('lpQuiz').innerHTML = `<div class="box"><h3>Luyện tập: ${esc(topic)}</h3><p>Câu hỏi do AI tạo, hãy đối chiếu với sách giáo khoa.</p>${qs.map((q, i) => `<div data-q="${i}"><p><b>Câu ${i + 1}.</b> ${esc(q.question)}</p>${q.options.map((o, j) => `<label><input type="radio" name="lp${i}" value="${j}"> ${esc(o.text)}</label>`).join('')}<p class="ex"></p></div>`).join('')}<button id="lpSend">Nộp bài luyện tập</button></div>`;
@@ -1320,11 +1356,13 @@ async function practice(topic) {
   $('lpSend').onclick = () => run(async () => {
     const picks = qs.map((q, i) => document.querySelector(`input[name="lp${i}"]:checked`));
     if (picks.includes(null)) return showNotification('Hãy trả lời hết các câu.', 'warning');
-    const results = qs.map((q, i) => ({q: q.question, k: q.k || '', r: q.options[picks[i].value]?.correct ? 1 : 0}));
+    const results = qs.map((q, i) => ({q: q.question, k: normKind(q.k), t: mixed ? String(q.t || '') : '', r: q.options[picks[i].value]?.correct ? 1 : 0}));
     prof.practice = [...(prof.practice || []), {topic, at: Date.now(), results}].slice(-40);
     await save();
     const review = qs.map((q, i) => `<p>Câu ${i + 1}: <b>${results[i].r ? 'Đúng' : 'Sai'}</b>. Đáp án: ${esc(q.options.find(o => o.correct)?.text)}. ${esc(q.explanation)}</p>`).join('');
-    items = await loadSubs(); topics = group(items); await save(); render();
+    items = await loadSubs(); topics = group(items); await save();
+    if (mixed) { try { await analyze(); } catch (e) { console.warn(e); } }
+    render();
     $('lpQuiz').innerHTML = `<div class="box"><h3>Kết quả: ${results.filter(x => x.r).length}/${qs.length}</h3>${review}</div>`;
   });
 }
@@ -1354,7 +1392,7 @@ async function start() {
       // Có bài mới: tự phân tích, lỗi AI thì vẫn giữ thống kê
       try { await analyze(); if (auth.currentUser?.uid === uid && !$('lpSend')) render(); } catch (e) { console.warn(e); await save(); }
     } else await save();
-    if (!isTeacher() && auth.currentUser?.uid === uid && prof.review?.sig !== lastSig()) {
+    if (!isTeacher() && auth.currentUser?.uid === uid && (prof.review?.sig !== lastSig() || prof.review?.v !== REVIEW_V)) {
       try { await review(); if (!$('lpSend') && !$('lpMsg')?.value) render(); } catch (e) { console.warn(e); }
     }
   } catch (e) {
