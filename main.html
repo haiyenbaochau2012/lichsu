@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -768,7 +769,7 @@
 
             <!-- Admin button (chỉ hiện với admin) -->
             <div class="admin-bar hidden" id="adminBar">
-                <a href="https://hmtuan002.github.io/cosu/admin" class="admin-btn">
+                <a href="https://haiyenbaochau2012.github.io/cosu/admin" class="admin-btn">
                     <i class="fas fa-shield-alt"></i> Trang Quản trị Admin
                 </a>
             </div>
@@ -779,7 +780,7 @@
             </div>
             <div class="cards-grid">
                 <!-- Lớp học -->
-                <a href="https://hmtuan002.github.io/cosu/lop" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/lop" class="feature-card">
                     <div class="feature-icon icon-orange">
                         <i class="fas fa-chalkboard-teacher"></i>
                     </div>
@@ -789,7 +790,7 @@
                 </a>
 
                 <!-- Tạo - Làm đề -->
-                <a href="https://hmtuan002.github.io/cosu/de" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/de" class="feature-card">
                     <div class="feature-icon icon-blue">
                         <i class="fas fa-file-alt"></i>
                     </div>
@@ -799,7 +800,7 @@
                 </a>
 
                 <!-- Chatbot AI -->
-                <a href="https://hmtuan002.github.io/cosu/chat" class="feature-card">
+                <a href="https://haiyenbaochau2012.github.io/cosu/chat" class="feature-card">
                     <div class="feature-icon icon-purple">
                         <i class="fas fa-robot"></i>
                     </div>
@@ -809,11 +810,13 @@
                 </a>
             </div>
 
+<div id="lpRoot"></div>
+
             <!-- PHẦN 2: BẢN ĐỒ -->
             <div class="section-title">
                 <i class="fas fa-map-marked-alt"></i> Phần 2 • Bản đồ lịch sử
             </div>
-            <a href="https://tiepbuoc.github.io/Lisu-AI/map" class="map-card" target="_blank">
+            <a href="https://haiyenbaochau2012.github.io/Lisu-AI/map" class="map-card" target="_blank">
                 <div class="map-icon">
                     <i class="fas fa-globe-asia"></i>
                 </div>
@@ -1109,5 +1112,275 @@
             }
         });
     </script>
+<style>
+#lpRoot .box{background:#fff;border:1px solid var(--gray-200);border-radius:14px;padding:16px;margin-bottom:14px;color:#1e293b}
+#lpRoot .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+#lpRoot .bar{height:8px;background:var(--gray-100);border-radius:8px;overflow:hidden;margin:4px 0 10px}
+#lpRoot .bar i{display:block;height:100%}
+#lpRoot button{padding:9px 14px;border:0;border-radius:9px;background:var(--primary-dark);color:#fff;font-weight:600;cursor:pointer;margin:4px 6px 4px 0}
+#lpRoot label{display:block;margin:6px 0;cursor:pointer}
+</style>
+<script>
+(() => {
+let prof = {tags:{}, history:[]}, items = [], topics = [], busy = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ref = () => db.collection('users').doc(currentUser.uid);
+function getAPIKey() {
+            const originalKey = "8JFgPizGxOCzUqoganPpbuADQEQMKy2IApja7GtvnOz4znfu-ks";
+            return originalKey.split('').reverse().join('');
+        }
+const isTeacher = () => currentProfile?.role === 'teacher';
+const ms = t => t?.toMillis ? t.toMillis() : (t || 0);
+const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
+
+async function ai(prompt) {
+  const r = await fetch('https://api.shopaikey.com/v1/chat/completions', {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + getAPIKey()},
+    body: JSON.stringify({model:'gpt-4.1-mini-2025-04-14', max_tokens:4000, temperature:0.5, messages:[{role:'user', content:prompt}]})});
+  if (!r.ok) throw new Error('AI đang bận (mã ' + r.status + '). Hãy thử lại sau.');
+  const t = (await r.json()).choices[0].message.content;
+  return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
+}
+
+// Tỉ lệ đúng 0..1 của một câu; null nếu chưa chấm được
+function ratio(q, sub) {
+  const a = sub.answers?.[q.id];
+  if (q.type === 'mcq') return a === (q.options || []).find(o => o.correct)?.text ? 1 : 0;
+  if (q.type === 'short') return String(a ?? '').trim() === String(q.shortAnswer || '').trim() ? 1 : 0;
+  if (q.type === 'truefalse') { const s = q.statements || []; return s.length ? s.filter((x, i) => a?.[String.fromCharCode(97 + i)] === x.correct).length / s.length : null; }
+  return sub.status !== 'pending' && sub.questionScores?.[q.id] != null && q.points ? sub.questionScores[q.id] / q.points : null;
+}
+
+async function loadSubs() {
+  const col = db.collection('exam_submissions');
+  let subs = [], exams = {};
+  if (isTeacher()) {
+    const es = await db.collection('exams').where('teacherId', '==', currentUser.uid).get();
+    es.forEach(d => exams[d.id] = d.data());
+    const ids = Object.keys(exams);
+    for (let i = 0; i < ids.length; i += 10) (await col.where('examId', 'in', ids.slice(i, i + 10)).get()).forEach(d => subs.push(d.data()));
+  } else {
+    (await col.where('studentId', '==', currentUser.uid).get()).forEach(d => subs.push(d.data()));
+    for (const id of new Set(subs.map(s => s.examId))) {
+      try { const d = await db.collection('exams').doc(id).get(); if (d.exists) exams[id] = d.data(); } catch (e) { console.warn(e); }
+    }
+  }
+  const out = [];
+  subs.forEach(s => (exams[s.examId]?.questions || []).forEach(q => {
+    const r = ratio(q, s), key = s.examId + '_' + q.id;
+    if (r !== null) out.push({key, r, q: q.question, exam: s.examTitle, sid: s.studentId, name: s.studentName, at: ms(s.submittedAt), attempt: s.examId + s.studentId + ms(s.submittedAt)});
+  }));
+  if (!isTeacher()) (prof.practice || []).forEach(p => p.results.forEach((x, i) => out.push({key: 'p' + p.at + '_' + i, r: x.r, q: x.q, k: x.k, topic: p.topic, exam: 'Luyện tập: ' + p.topic, at: p.at, attempt: 'p' + p.at})));
+  return out.sort((a, b) => a.at - b.at);
+}
+
+function group(list) {
+  const m = {};
+  list.forEach(x => { const t = x.topic || prof.tags[x.key]?.t || x.exam || 'Khác'; (m[t] = m[t] || []).push(x); });
+  return Object.entries(m).map(([name, a]) => {
+    const last = a.slice(-12), score = Math.round(avg(last.map(x => x.r)) * 100);
+    const enough = a.length >= 5 && new Set(a.map(x => x.attempt)).size >= 2;
+    const level = !enough ? 'Chưa đủ dữ liệu' : score >= 80 ? 'Thành thạo' : score >= 65 ? 'Khá' : score >= 50 ? 'Trung bình' : 'Cần cải thiện';
+    const half = Math.floor(a.length / 2), diff = a.length >= 6 ? avg(a.slice(half).map(x => x.r)) - avg(a.slice(0, half).map(x => x.r)) : 0;
+    const trend = diff > .1 ? ', đang tiến bộ' : diff < -.1 ? ', đang giảm' : '';
+    const drills = new Set(a.filter(x => x.topic).map(x => x.attempt)).size;
+    return {name, score, n: a.length, level, enough, trend, drills, wrong: a.filter(x => x.r < .5).slice(-3).map(x => x.q)};
+  }).sort((a, b) => a.score - b.score);
+}
+
+const bar = t => `<div><b>${esc(t.name)}</b>: ${t.level} (${t.score}%, ${t.n} câu${t.trend})<div class="bar"><i style="width:${t.score}%;background:var(--${t.score >= 80 ? 'success' : t.score >= 50 ? 'primary' : 'danger'})"></i></div></div>`;
+const list = a => a.length ? a.map(bar).join('') : '<p>Chưa có.</p>';
+function chart(a) {
+  const m = {};
+  a.forEach(x => (m[x.attempt] = m[x.attempt] || []).push(x.r));
+  const v = Object.values(m).slice(-15).map(r => avg(r) * 100);
+  if (v.length < 2) return '<p>Cần ít nhất 2 lần làm bài để vẽ biểu đồ.</p>';
+  const p = v.map((y, i) => `${10 + i * 280 / (v.length - 1)},${110 - y}`);
+  return `<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Tỉ lệ đúng qua các lần làm: ${v.map(Math.round).join(', ')}%"><path d="M10 10H290M10 60H290M10 110H290" stroke="#e2e8f0"/><polyline points="${p.join(' ')}" fill="none" stroke="#d97706" stroke-width="3"/>${p.map(c => `<circle cx="${c.split(',')[0]}" cy="${c.split(',')[1]}" r="3" fill="#d97706"/>`).join('')}</svg><small>Lần đầu ${Math.round(v[0])}%, gần nhất ${Math.round(v.at(-1))}%</small>`;
+}
+
+function kinds(a) {
+  const m = {};
+  a.forEach(x => { const k = x.k || prof.tags[x.key]?.k; if (k) (m[k] = m[k] || []).push(x.r); });
+  return Object.entries(m).map(([name, v]) => ({name, score: Math.round(avg(v) * 100), n: v.length, trend: ''})).map(t => ({...t, level: t.n < 5 ? 'Chưa đủ dữ liệu' : t.score >= 80 ? 'Tốt' : t.score >= 50 ? 'Trung bình' : 'Hay nhầm'}));
+}
+
+function plan() {
+  const weak = topics.filter(t => t.score < 80).slice(0, 4);
+  return weak.map(t => ({topic: t.name, task: t.enough && t.score < 50 && t.drills >= 2 ? 'Đổi cách ôn: tự lập trục thời gian và sơ đồ nguyên nhân, diễn biến, kết quả rồi mới luyện lại' : !t.enough ? 'Làm thêm câu hỏi để đánh giá chính xác hơn' : t.score < 50 ? 'Ôn lại kiến thức nền, luyện nhận biết và thông hiểu' : t.score < 65 ? 'Ôn các câu hay sai, luyện thông hiểu và vận dụng thấp' : 'Luyện vận dụng rồi kiểm tra lại'}));
+}
+
+// ===== TRỢ LÝ HỌC TẬP RIÊNG =====
+const lastSig = () => items.length ? items.at(-1).attempt : '';
+const ul = a => `<ul>${(a || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+
+function recent() {
+  const m = {};
+  items.forEach(x => (m[x.attempt] = m[x.attempt] || []).push(x));
+  return Object.values(m).slice(-5).map(a => ({bai: a[0].exam, ngay: new Date(a[0].at).toLocaleDateString('vi-VN'), tiLeDung: Math.round(avg(a.map(x => x.r)) * 100) + '%', cauSai: a.filter(x => x.r < .5).slice(0, 4).map(x => x.q)}));
+}
+const context = () => JSON.stringify({chuDe: topics.slice(0, 10).map(t => ({ten: t.name, diem: t.score, soCau: t.n, mucDo: t.level})), baiGanDay: recent()});
+
+async function review() {
+  const r = await ai(`Bạn là gia sư Lịch sử tận tâm, xưng "mình", gọi "bạn". Dựa đúng vào dữ liệu này, không bịa điểm, dữ liệu ít thì nói rõ chưa đủ để kết luận: ${context()}. Chỉ trả JSON {"overall":"nhận xét và đánh giá xu hướng","strengths":[""],"weaknesses":[""],"actions":["việc nên làm tiếp"],"cheer":"lời khuyên, động viên"}.`);
+  prof.review = {...r, sig: lastSig(), at: Date.now()};
+  await save();
+}
+
+async function makePlan() {
+  const goal = $('lpGoal').value.trim() || 'Nắm chắc các phần còn yếu', weeks = +$('lpWeeks').value;
+  const r = await ai(`Lập lộ trình học Lịch sử ${weeks} tuần. Mục tiêu: ${goal}. Ưu tiên phần yếu, bớt phần đã thành thạo, mỗi tuần 3 nhiệm vụ cụ thể, tuần cuối có kiểm tra đánh giá. Dữ liệu: ${context()}. Chỉ trả JSON {"weeks":[{"title":"","tasks":[{"text":"","topic":"chủ đề luyện tập"}]}]}.`);
+  prof.course = {goal, weeks: r.weeks};
+  await save();
+}
+
+async function ask() {
+  const q = $('lpMsg').value.trim();
+  if (!q) return;
+  const chat = prof.chat || [];
+  const r = await ai(`Bạn là gia sư Lịch sử riêng của một học sinh. Trả lời ngắn gọn, dễ hiểu, gợi mở để em tự suy nghĩ, không chắc thì nói không chắc. Chỉ hỗ trợ việc học; nếu em nói đang gặp chuyện buồn nghiêm trọng hay nguy hiểm, khuyên em tìm ngay người lớn tin cậy. Hồ sơ học tập: ${context()}. Trò chuyện trước: ${JSON.stringify(chat.slice(-6))}. Em hỏi: ${JSON.stringify(q)}. Chỉ trả JSON {"reply":""}.`);
+  prof.chat = [...chat, {q, a: String(r.reply)}].slice(-12);
+  await save();
+}
+
+function mentor() {
+  const v = prof.review, c = prof.course;
+  let h = '';
+  if (items.length) {
+    h += `<div class="box"><h3>Nhận xét bài làm gần đây</h3>${v ? `<p>${esc(v.overall)}</p><b>Điểm mạnh</b>${ul(v.strengths)}<b>Cần cải thiện</b>${ul(v.weaknesses)}<b>Nên làm tiếp</b>${ul(v.actions)}<p>${esc(v.cheer)}</p>` : '<p>Chưa có nhận xét.</p>'}<button id="lpReview">Nhận xét lại</button></div>`;
+    h += `<div class="box"><h3>Lộ trình theo mục tiêu</h3><input id="lpGoal" maxlength="150" placeholder="Ví dụ: đạt 8 điểm thi học kỳ" value="${esc(c?.goal)}" style="width:100%;padding:9px;margin-bottom:6px"><select id="lpWeeks"><option value="2">2 tuần</option><option value="4" selected>4 tuần</option><option value="8">8 tuần</option></select> <button id="lpMake">${c ? 'Cập nhật lộ trình' : 'Tạo lộ trình'}</button>`;
+    if (c) {
+      const all = c.weeks.flatMap(w => w.tasks), done = all.filter(t => t.done).length;
+      h += `<p>Đã xong ${done}/${all.length} nhiệm vụ</p><div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%;background:var(--success)"></i></div>` + c.weeks.map((w, i) => `<details ${w.tasks.some(t => !t.done) ? 'open' : ''}><summary>Tuần ${i + 1}: ${esc(w.title)}</summary>${w.tasks.map((t, j) => `<label><input type="checkbox" data-w="${i}" data-t="${j}" ${t.done ? 'checked' : ''}> ${esc(t.text)}</label><button data-p="${esc(t.topic)}">Luyện tập</button>`).join('')}</details>`).join('');
+    }
+    h += '</div>';
+  }
+  return h + `<div class="box"><h3>Hỏi gia sư AI của bạn</h3><div style="max-height:320px;overflow:auto">${(prof.chat || []).map(m => `<p><b>Bạn:</b> ${esc(m.q)}</p><p style="white-space:pre-wrap"><b>Gia sư:</b> ${esc(m.a)}</p>`).join('') || '<p>Hỏi về bài chưa hiểu, cách ôn thi, hoặc "mình đang yếu phần nào?"</p>'}</div><input id="lpMsg" maxlength="500" placeholder="Nhập câu hỏi..." style="width:100%;padding:9px"><button id="lpAsk">Gửi</button></div>`;
+}
+
+function render() {
+  const root = $('lpRoot');
+  const attempts = new Set(items.map(x => x.attempt)).size;
+  let h = `<div class="section-title"><i class="fas fa-route"></i> ${isTeacher() ? 'Theo dõi học tập (các đề của tôi)' : 'Lộ trình học tập của tôi'}</div>`;
+  if (!items.length) {
+    root.innerHTML = h + (isTeacher() ? '<div class="box">Chưa có học sinh nào nộp bài cho đề của bạn.</div>' : '<div class="box"><p>Bạn chưa có dữ liệu học tập. Hãy làm bài đánh giá đầu vào để nhận lộ trình.</p><button data-p="Lịch sử Việt Nam và thế giới tổng hợp">Làm bài đánh giá đầu vào</button></div>') + (isTeacher() ? '' : mentor()) + '<div id="lpQuiz"></div>';
+    return;
+  }
+  h += `<div class="box"><b>${attempts}</b> lượt làm bài, <b>${items.length}</b> câu đã chấm, tỉ lệ đúng <b>${Math.round(avg(items.map(x => x.r)) * 100)}%</b><br><button id="lpRe">Phân tích lại bằng AI</button></div>`;
+  h += `<div class="g"><div class="box"><h3>Tiến bộ theo thời gian</h3>${chart(items)}</div><div class="box"><h3>Cần cải thiện</h3>${list(topics.filter(t => t.enough && t.score < 65))}</div><div class="box"><h3>Đã thành thạo</h3>${list(topics.filter(t => t.level === 'Thành thạo'))}</div><div class="box"><h3>Tất cả chủ đề</h3>${list(topics)}</div><div class="box"><h3>Theo dạng kiến thức</h3>${list(kinds(items))}</div></div>`;
+  if (isTeacher()) {
+    const s = {};
+    items.forEach(x => (s[x.sid] = s[x.sid] || []).push(x));
+    h += `<div class="box"><h3>Nên tăng cường giảng dạy</h3><p>${esc(topics.filter(t => t.enough && t.score < 65).map(t => t.name).join('; ') || 'Chưa phát hiện chủ đề yếu rõ rệt.')}</p></div><div class="box"><h3>Từng học sinh</h3>${Object.values(s).map(a => `<details><summary>${esc(a[0].name)}: ${Math.round(avg(a.map(x => x.r)) * 100)}% (${a.length} câu)</summary>${chart(a)}${list(group(a))}</details>`).join('')}</div>`;
+  } else {
+    h += `<div class="box"><h3>Nhiệm vụ tiếp theo</h3>${prof.advice ? `<p>${esc(prof.advice)}</p>` : ''}<ol>${plan().map(s => `<li><b>${esc(s.topic)}</b>: ${s.task}<br><button data-p="${esc(s.topic)}">Bắt đầu luyện tập</button></li>`).join('') || '<li>Các chủ đề đều tốt.</li>'}</ol><button data-p="Tổng hợp: ${esc(topics.slice(0, 5).map(t => t.name).join(', '))}">Làm bài kiểm tra đánh giá lại</button></div>`;
+  }
+  if (!isTeacher()) h += mentor();
+  root.innerHTML = h + '<div id="lpQuiz"></div>';
+}
+
+async function analyze() {
+  const seen = new Set();
+  const todo = items.filter(x => !x.topic && !prof.tags[x.key] && !seen.has(x.key) && seen.add(x.key)).slice(-60);
+  if (todo.length) {
+    const names = [...new Set(Object.values(prof.tags).map(t => t.t))];
+    const res = await ai(`Phân loại câu hỏi Lịch sử theo chủ đề/giai đoạn ngắn gọn. Ưu tiên dùng lại tên: ${names.join('; ')}. Với mỗi câu thêm k là một trong: Ghi nhớ kiến thức, Sự kiện, Mốc thời gian, Bản chất và nguyên nhân. Chỉ trả JSON {"tags":[{"i":0,"t":"chủ đề","k":"dạng"}]}.\n${todo.map((x, i) => i + '. ' + x.q).join('\n')}`);
+    res.tags.forEach(g => { if (todo[g.i]) prof.tags[todo[g.i].key] = {t: String(g.t), k: String(g.k || '')}; });
+  }
+  topics = group(items);
+  if (!isTeacher()) {
+    const weak = topics.filter(t => t.enough && t.score < 65).slice(0, 4);
+    if (weak.length) {
+      const res = await ai(`Học sinh yếu các chủ đề sau, kèm câu từng sai: ${JSON.stringify(weak)}. Nêu nguyên nhân CÓ THỂ (nhớ kiến thức, nhầm sự kiện, nhầm mốc thời gian, chưa hiểu bản chất) và cách ôn, tối đa 120 từ. Không tự đặt ra điểm số. Chỉ trả JSON {"advice":"..."}.`);
+      prof.advice = res.advice;
+      prof.history = [...prof.history, {at: Date.now(), advice: res.advice}].slice(-10);
+    } else prof.advice = '';
+  }
+  await save();
+}
+
+// Lưu vào trường "learning" của hồ sơ người dùng; nếu bị từ chối thì lưu tạm trên máy
+async function save() {
+  prof.tags = Object.fromEntries(Object.entries(prof.tags).slice(-1500));
+  const data = {...prof, stats: topics.map(({wrong, ...t}) => t), roadmap: isTeacher() ? [] : plan(), updatedAt: Date.now()};
+  try { localStorage.setItem('lp_' + currentUser.uid, JSON.stringify(data)); } catch (e) {}
+  try { await ref().update({learning: data}); } catch (e) { console.warn('Chỉ lưu được trên máy này', e); }
+}
+
+async function practice(topic) {
+  const t = topics.find(x => x.name === topic), s = t ? t.score : 50;
+  const level = s < 50 ? 'nhận biết và thông hiểu' : s < 80 ? 'thông hiểu và vận dụng thấp' : 'vận dụng thấp và vận dụng cao';
+  const n = !t || s < 50 ? 10 : 6;
+  const old = items.filter(x => x.topic === topic || prof.tags[x.key]?.t === topic).slice(-15).map(x => x.q);
+  const res = await ai(`Tạo ${n} câu trắc nghiệm Lịch sử về "${topic}", mức ${level}. Không lặp các câu: ${JSON.stringify(old)}. Chỉ trả JSON {"questions":[{"question":"","options":[{"text":"","correct":true}],"explanation":"","k":"Ghi nhớ kiến thức | Sự kiện | Mốc thời gian | Bản chất và nguyên nhân"}]}, mỗi câu 4 lựa chọn, đúng 1.`);
+  const qs = res.questions.filter(q => q.options?.length === 4 && q.options.filter(o => o.correct === true).length === 1);
+  if (!qs.length) throw new Error('AI trả về câu hỏi chưa đúng định dạng. Hãy thử lại.');
+  $('lpQuiz').innerHTML = `<div class="box"><h3>Luyện tập: ${esc(topic)}</h3><p>Câu hỏi do AI tạo, hãy đối chiếu với sách giáo khoa.</p>${qs.map((q, i) => `<div data-q="${i}"><p><b>Câu ${i + 1}.</b> ${esc(q.question)}</p>${q.options.map((o, j) => `<label><input type="radio" name="lp${i}" value="${j}"> ${esc(o.text)}</label>`).join('')}<p class="ex"></p></div>`).join('')}<button id="lpSend">Nộp bài luyện tập</button></div>`;
+  $('lpQuiz').scrollIntoView({behavior: 'smooth'});
+  $('lpSend').onclick = () => run(async () => {
+    const picks = qs.map((q, i) => document.querySelector(`input[name="lp${i}"]:checked`));
+    if (picks.includes(null)) return showNotification('Hãy trả lời hết các câu.', 'warning');
+    const results = qs.map((q, i) => ({q: q.question, k: q.k || '', r: q.options[picks[i].value]?.correct ? 1 : 0}));
+    prof.practice = [...(prof.practice || []), {topic, at: Date.now(), results}].slice(-40);
+    await save();
+    const review = qs.map((q, i) => `<p>Câu ${i + 1}: <b>${results[i].r ? 'Đúng' : 'Sai'}</b>. Đáp án: ${esc(q.options.find(o => o.correct)?.text)}. ${esc(q.explanation)}</p>`).join('');
+    items = await loadSubs(); topics = group(items); await save(); render();
+    $('lpQuiz').innerHTML = `<div class="box"><h3>Kết quả: ${results.filter(x => x.r).length}/${qs.length}</h3>${review}</div>`;
+  });
+}
+
+async function run(fn) {
+  if (busy) return;
+  busy = true; showLoading('Đang xử lý...');
+  try { await fn(); } catch (e) { console.error(e); showNotification(e.message, 'error'); }
+  finally { busy = false; hideLoading(); }
+}
+
+async function start() {
+  const root = $('lpRoot'), uid = currentUser.uid;
+  root.innerHTML = '<div class="box">Đang tải lộ trình học tập...</div>';
+  try {
+    const data = (await ref().get()).data() || {};
+    currentProfile = data.role ? data : currentProfile;
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem('lp_' + uid)) || {}; } catch (e) {}
+    const newest = (data.learning?.updatedAt || 0) >= (local.updatedAt || 0) ? data.learning : local;
+    prof = {tags:{}, history:[], practice:[], ...(newest || {})};
+    items = await loadSubs();
+    if (auth.currentUser?.uid !== uid) return;
+    topics = group(items); render();
+    if (!items.length) return;
+    if (items.some(x => !x.topic && !prof.tags[x.key])) {
+      // Có bài mới: tự phân tích, lỗi AI thì vẫn giữ thống kê
+      try { await analyze(); if (auth.currentUser?.uid === uid && !$('lpSend')) render(); } catch (e) { console.warn(e); await save(); }
+    } else await save();
+    if (!isTeacher() && auth.currentUser?.uid === uid && prof.review?.sig !== lastSig()) {
+      try { await review(); if (!$('lpSend') && !$('lpMsg')?.value) render(); } catch (e) { console.warn(e); }
+    }
+  } catch (e) {
+    console.error(e);
+    root.innerHTML = '<div class="box">Không tải được dữ liệu học tập. Kiểm tra mạng và quyền Firestore. <button id="lpRetry">Thử lại</button></div>';
+  }
+}
+
+$('lpRoot').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'lpRetry') start();
+  if (b.id === 'lpRe') run(async () => { await analyze(); render(); });
+  const act = {lpReview: review, lpMake: makePlan, lpAsk: ask}[b.id];
+  if (act) run(async () => { await act(); render(); });
+  if (b.dataset.p) run(() => practice(b.dataset.p));
+});
+$('lpRoot').addEventListener('change', e => {
+  const {w, t} = e.target.dataset;
+  if (w === undefined) return;
+  prof.course.weeks[w].tasks[t].done = e.target.checked;
+  save();
+});
+$('lpRoot').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lpMsg') $('lpAsk').click(); });
+auth.onAuthStateChanged(u => { items = []; topics = []; $('lpRoot').innerHTML = ''; if (u) { currentUser = u; start(); } });
+})();
+</script>
 </body>
 </html>
