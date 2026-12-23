@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -698,6 +697,11 @@
             background: linear-gradient(135deg, #8b5cf6, #7c3aed);
             color: white;
         }
+        .prev-content-btn {
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+        }
+        .prev-content-btn:disabled { opacity: .45; cursor: not-allowed; }
         .next-content-btn {
             background: linear-gradient(135deg, #14b8a6, #0d9488);
             color: white;
@@ -1271,7 +1275,7 @@
     <div class="bg-orb orb-3"></div>
 
     <div id="app">
-        <a href="https://haiyenbaochau2012.github.io/lichsu/main" class="home-button" id="homeButton">
+        <a href="https://haiyenbaochau2012.github.io/cosu/main" class="home-button" id="homeButton">
             <i class="fas fa-home"></i> Trang chính
         </a>
 
@@ -1287,7 +1291,7 @@
                     <i class="fas fa-lock"></i>
                     <h2>Bạn cần đăng nhập</h2>
                     <p>Vui lòng đăng nhập hoặc đăng ký tài khoản tại <strong>Trang chính</strong> để sử dụng Lớp học. Tài khoản dùng chung cho toàn bộ ứng dụng LOHA.</p>
-                    <a href="https://haiyenbaochau2012.github.io/lichsu/main" class="btn" style="text-decoration:none;">
+                    <a href="https://haiyenbaochau2012.github.io/cosu/main" class="btn" style="text-decoration:none;">
                         <i class="fas fa-sign-in-alt"></i> Đến trang chính để đăng nhập
                     </a>
                 </div>
@@ -1434,6 +1438,7 @@
                         <button class="content-control-btn create-essay-btn" id="createEssayBtn"><i class="fas fa-plus-circle"></i> Tạo câu tự luận</button>
                         <button class="content-control-btn create-mcq-btn" id="createMcqBtn"><i class="fas fa-plus-circle"></i> Tạo câu trắc nghiệm</button>
                         <button class="content-control-btn ai-generate-btn" id="aiGenerateBtn"><i class="fas fa-robot"></i> Tạo bằng AI</button>
+                        <button class="content-control-btn prev-content-btn" id="prevContentBtn"><i class="fas fa-backward"></i> Câu trước</button>
                         <button class="content-control-btn next-content-btn" id="nextContentBtn"><i class="fas fa-forward"></i> Câu tiếp theo</button>
                     </div>
                 </div>
@@ -1768,6 +1773,7 @@
         let currentContentIndex = 0;
         let roomContents = [];
         let hasAnsweredCurrentContent = false;
+        let answerState = {}; // contentId -> { done, value, isCorrect }
         let currentContentType = 'essay';
         let selectedBankForRoom = null;
         let isExamMode = false;
@@ -1977,6 +1983,7 @@
             roomContents = [];
             currentContentIndex = 0;
             hasAnsweredCurrentContent = false;
+            answerState = {};
             isExamMode = false;
             examStarted = false;
             leaveWebRTC();
@@ -2497,18 +2504,79 @@
             contentListener = db.collection('rooms').doc(currentRoomId).collection('contents')
                 .orderBy('createdAt', 'asc')
                 .onSnapshot(snapshot => {
+                    saveDraft();
                     roomContents = [];
                     snapshot.forEach(doc => roomContents.push({ id: doc.id, ...doc.data() }));
                     if (roomContents.length > 0) {
                         if (currentContentIndex >= roomContents.length) currentContentIndex = 0;
-                        showContent(roomContents[currentContentIndex]);
-                        hasAnsweredCurrentContent = false;
-                        resetAnswerControls();
+                        renderCurrentContent();
                     } else {
                         showNoContentMessage();
                     }
                     updateContentInfo();
                 });
+            loadMyAnswers(currentRoomId);
+        }
+
+        // Tải lại các câu mình đã nộp, để tải lại trang vẫn xem được và không cộng điểm lần hai
+        function loadMyAnswers(roomId) {
+            db.collection('rooms').doc(roomId).collection('submissions')
+                .where('studentId', '==', currentUser.uid).get()
+                .then(snap => {
+                    if (roomId !== currentRoomId) return;
+                    saveDraft();
+                    snap.forEach(doc => {
+                        const s = doc.data();
+                        answerState[s.contentId] = { done: true, value: s.answer || '', isCorrect: s.isCorrect };
+                    });
+                    if (roomContents.length) renderCurrentContent();
+                }).catch(err => console.warn(err));
+        }
+
+        function saveDraft() {
+            const c = roomContents[currentContentIndex];
+            if (!c || (answerState[c.id] && answerState[c.id].done)) return;
+            const picked = document.querySelector('input[name="mcq_option"]:checked');
+            const value = c.type === 'mcq' ? (picked ? picked.value : '') : document.getElementById('essayAnswerInput').value;
+            answerState[c.id] = { done: false, value };
+        }
+
+        function renderCurrentContent() {
+            const c = roomContents[currentContentIndex];
+            showContent(c);
+            resetAnswerControls();
+            const st = answerState[c.id];
+            hasAnsweredCurrentContent = !!(st && st.done);
+            if (!st) return;
+            const isMcq = c.type === 'mcq';
+            if (isMcq) {
+                document.querySelectorAll('.mcq-option').forEach(o => {
+                    const radio = o.querySelector('input');
+                    if (radio.value === st.value) { radio.checked = true; o.classList.add('selected'); }
+                });
+            } else {
+                document.getElementById('essayAnswerInput').value = st.value;
+            }
+            if (!st.done) return;
+            const correct = isMcq ? ((c.options || []).find(o => o.correct)?.text || '') : (c.correctAnswers || []).join(' / ');
+            const feedback = document.getElementById(isMcq ? 'mcqAnswerFeedback' : 'essayAnswerFeedback');
+            feedback.textContent = st.isCorrect === true ? `🎉 Đúng! +${c.points || 1} điểm`
+                : `❌ Sai! ${isMcq ? 'Đáp án đúng' : 'Đáp án có thể là'}: ${correct}`;
+            feedback.className = 'answer-feedback ' + (st.isCorrect === true ? 'answer-correct' : 'answer-incorrect');
+            feedback.style.display = 'block';
+            if (isMcq) {
+                document.getElementById('submitMcqAnswerBtn').disabled = true;
+                document.querySelectorAll('.mcq-option').forEach(o => {
+                    o.style.pointerEvents = 'none';
+                    if (o.querySelector('input').value === correct) {
+                        o.style.backgroundColor = 'rgba(16,185,129,0.12)';
+                        o.style.borderColor = '#10b981';
+                    }
+                });
+            } else {
+                document.getElementById('submitEssayAnswerBtn').disabled = true;
+                document.getElementById('essayAnswerInput').disabled = true;
+            }
         }
 
         function loadStudentSubmissions() {
@@ -2652,6 +2720,7 @@
                 }
             }
             document.getElementById('currentContentInfo').textContent = text;
+            document.getElementById('prevContentBtn').disabled = !roomContents.length || currentContentIndex === 0;
         }
 
         // ============================================================
@@ -2683,6 +2752,7 @@
         document.getElementById('cancelAiGenerate').addEventListener('click', closeAiGenerateModal);
         document.getElementById('closeAiGenerateModal').addEventListener('click', closeAiGenerateModal);
         document.getElementById('nextContentBtn').addEventListener('click', showNextContent);
+        document.getElementById('prevContentBtn').addEventListener('click', showPrevContent);
         document.getElementById('startExamBtn').addEventListener('click', startExam);
 
         document.querySelectorAll('.content-type-tab').forEach(tab => {
@@ -2866,10 +2936,12 @@
                 feedback.className = 'answer-feedback answer-correct';
                 updateUserScore(points);
                 saveSubmission(content.id, content, answer, true, points);
+                answerState[content.id] = { done: true, value: answer, isCorrect: true };
             } else {
                 feedback.textContent = `❌ Sai! Đáp án có thể là: ${correctAnswers.join(' / ')}`;
                 feedback.className = 'answer-feedback answer-incorrect';
                 saveSubmission(content.id, content, answer, false, 0);
+                answerState[content.id] = { done: true, value: answer, isCorrect: false };
             }
             feedback.style.display = 'block';
             hasAnsweredCurrentContent = true;
@@ -2910,6 +2982,7 @@
                 saveSubmission(content.id, content, selectedAnswer, false, 0);
             }
             feedback.style.display = 'block';
+            answerState[content.id] = { done: true, value: selectedAnswer, isCorrect };
             hasAnsweredCurrentContent = true;
             document.getElementById('submitMcqAnswerBtn').disabled = true;
             document.querySelectorAll('.mcq-option').forEach(opt => {
@@ -2939,10 +3012,16 @@
                 showNotification('Không có nội dung', 'warning');
                 return;
             }
+            saveDraft();
             currentContentIndex = (currentContentIndex + 1) % roomContents.length;
-            showContent(roomContents[currentContentIndex]);
-            resetAnswerControls();
-            hasAnsweredCurrentContent = false;
+            renderCurrentContent();
+        }
+
+        function showPrevContent() {
+            if (!roomContents.length || currentContentIndex === 0) return;
+            saveDraft();
+            currentContentIndex--;
+            renderCurrentContent();
         }
 
         function updateContentControls() {
