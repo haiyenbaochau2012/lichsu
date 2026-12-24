@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #f59e0b;
@@ -500,7 +500,7 @@
     <div class="bg-orb orb-3"></div>
 
     <div id="app">
-        <a href="https://haiyenbaochau2012.github.io/lichsu/main" class="home-button">
+        <a href="https://haiyenbaochau2012.github.io/cosu/main" class="home-button">
             <i class="fas fa-home"></i> Trang chính
         </a>
 
@@ -515,7 +515,7 @@
                     <i class="fas fa-lock"></i>
                     <h2>Bạn cần đăng nhập</h2>
                     <p>Vui lòng đăng nhập tại <strong>Trang chính</strong> trước khi truy cập trang quản trị.</p>
-                    <a href="https://haiyenbaochau2012.github.io/lichsu/main" class="btn" style="text-decoration:none;display:inline-flex;">
+                    <a href="https://haiyenbaochau2012.github.io/cosu/main" class="btn" style="text-decoration:none;display:inline-flex;">
                         <i class="fas fa-home"></i> Về trang chính
                     </a>
                 </div>
@@ -534,7 +534,7 @@
                     <h2>Không có quyền truy cập</h2>
                     <p>Chỉ tài khoản <strong>Admin</strong> mới được vào trang này.<br>
                     Nếu bạn là người tạo tài khoản đầu tiên, hệ thống sẽ tự nâng cấp bạn thành Admin.</p>
-                    <a href="https://haiyenbaochau2012.github.io/lichsu/main" class="btn" style="text-decoration:none;display:inline-flex;">
+                    <a href="https://haiyenbaochau2012.github.io/cosu/main" class="btn" style="text-decoration:none;display:inline-flex;">
                         <i class="fas fa-home"></i> Về trang chính
                     </a>
                 </div>
@@ -1260,7 +1260,7 @@
             }
             let html = '';
             filtered.forEach(e => {
-                const qCount = e.questions ? e.questions.length : 0;
+                const qCount = (e.questions || []).filter(q => q.type !== 'short').length;
                 html += `
                     <tr>
                         <td><strong>${escapeHtml(e.title || '—')}</strong>${e.isFake ? ' <span style="color:#94a3b8;font-size:0.7rem;">• demo</span>' : ''}</td>
@@ -1284,9 +1284,9 @@
             if (!exam) { showNotification('Không tìm thấy đề', 'error'); return; }
             document.getElementById('viewExamTitle').textContent = exam.title || 'Đề thi';
             document.getElementById('viewExamMeta').textContent =
-                `Mã: ${exam.code} • ${subjName(exam.subject)} – Lớp ${exam.grade} • ${exam.questions?.length || 0} câu • ${exam.duration || 45} phút • GV: ${exam.teacherName || '—'}`;
+                `Mã: ${exam.code} • ${subjName(exam.subject)} – Lớp ${exam.grade} • ${(exam.questions || []).filter(q => q.type !== 'short').length} câu • ${exam.duration || 45} phút • GV: ${exam.teacherName || '—'}`;
             const list = document.getElementById('viewExamQuestionsList');
-            const questions = exam.questions || [];
+            const questions = (exam.questions || []).filter(q => q.type !== 'short');
             if (questions.length === 0) {
                 list.innerHTML = '<div class="empty-state">Đề này chưa có câu hỏi</div>';
             } else {
@@ -1571,7 +1571,7 @@
                 const feedbacks = sub.feedbacks || {};
                 if (exam && exam.questions) {
                     let html = '';
-                    exam.questions.forEach((q, idx) => {
+                    exam.questions.filter(q => q.type !== 'short').forEach((q, idx) => {
                         const ans = answers[q.id] || answers[idx] || (sub.isFake ? (Math.random() > 0.3 ? 'Câu trả lời mẫu của học sinh' : '') : '');
                         const sc = scores[q.id] != null ? scores[q.id] : (scores[idx] != null ? scores[idx] : (sub.isFake ? Math.floor(Math.random() * ((q.points || 1) + 1)) : '—'));
                         const fb = feedbacks[q.id] || feedbacks[idx] || (sub.isFake && Math.random() > 0.6 ? 'Bài làm tốt, cần chú ý chi tiết hơn.' : '');
@@ -1625,5 +1625,92 @@
             }
         };
     </script>
+<style id="loha-theme">
+/* =====================================================================
+   LOHA THEME 2.0 – giao diện mới dùng chung toàn hệ thống
+   ===================================================================== */
+:root{
+  --primary:#5b4cf0; --primary-dark:#4535d6; --primary-light:#8b7dff;
+  --secondary:#0ea5e9; --success:#0f9f6e; --danger:#e5484d; --purple:#8b5cf6; --teal:#0d9488;
+  --accent:#ff7a45; --gold:#ffc53d; --ink:#1b1a3a; --muted:#66678a; --line:#e6e6f5; --paper:#ffffff; --bg:#f4f4fc;
+  --gray-50:#f8f8fe; --gray-100:#f0f0fa; --gray-200:#e6e6f5; --gray-300:#cfcfe6; --gray-400:#8d8eae; --gray-500:#66678a; --gray-600:#4b4c6e; --gray-700:#35365a; --gray-800:#25244a; --gray-900:#1b1a3a;
+  --glass:#fff; --glass-border:#ecebfa;
+  --shadow:0 2px 6px rgba(35,30,100,.05),0 12px 32px rgba(35,30,100,.08);
+  --shadow-lg:0 4px 10px rgba(35,30,100,.06),0 28px 70px rgba(35,30,100,.16);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;isolation:isolate}
+/* dải đầu trang: hoa văn vòng tròn gợi trống đồng */
+body::before{content:"";position:absolute;left:0;right:0;top:0;height:330px;z-index:-1;border-radius:0 0 40px 40px;
+  background:repeating-radial-gradient(circle at 88% 0,transparent 0 26px,rgba(255,255,255,.07) 26px 28px),
+  repeating-radial-gradient(circle at 4% 100%,transparent 0 18px,rgba(255,197,61,.10) 18px 19px),
+  linear-gradient(120deg,#231b6b 0%,#4535d6 55%,#8b4be8 100%)}
+.bg-orb{display:none!important}
+h1,h2,h3,h4,.name,.question-text,.exam-card-title,.history-item-title{font-weight:700!important;letter-spacing:-.01em;line-height:1.3}
+strong,b{font-weight:600}
+p,div,span,label,li,td,th,h1,h2,h3,h4,button,a,summary{overflow-wrap:break-word}
+img,svg,video,table{max-width:100%}
+input,select,textarea,button{font-family:inherit;max-width:100%}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border:1.5px solid var(--line);border-radius:14px;background:#fbfbff;color:var(--ink);font-size:1rem;font-weight:400}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)!important;box-shadow:0 0 0 4px rgba(91,76,240,.14)!important;background:#fff}
+input[type=checkbox],input[type=radio]{accent-color:var(--primary)}
+label{font-weight:500;color:var(--gray-700)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* Thẻ chính */
+.container,.home-container,.need-login-container,.auth-card{background:var(--paper)!important;border:1px solid var(--glass-border)!important;border-radius:26px!important;box-shadow:var(--shadow-lg)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.logo-section h1,.auth-logo h1{background:linear-gradient(100deg,#4535d6,#8b4be8 60%,#ff7a45);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:700!important}
+.logo-section p,.auth-logo p{color:var(--muted)}
+.form-title,.modal-header h3{color:var(--ink)!important}
+.modal-header{border-bottom:1px solid var(--line)!important}
+
+/* Nút */
+.btn,.modal-btn,.submit-answer-btn,.content-control-btn,.btn-room,.bank-btn,.start-exam-btn,.add-option-btn{border-radius:13px;font-weight:600!important;letter-spacing:0;transition:transform .18s,box-shadow .18s,filter .18s;white-space:normal}
+.btn:hover:not(:disabled),.modal-btn:hover:not(:disabled),.submit-answer-btn:hover:not(:disabled),.content-control-btn:hover:not(:disabled),.btn-room:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+.btn,.modal-btn,.submit-answer-btn{background:linear-gradient(120deg,#5b4cf0,#7c5cf5);color:#fff;box-shadow:0 8px 18px rgba(91,76,240,.25)}
+.btn-secondary,.modal-btn.secondary-btn,.modal-btn.secondary{background:linear-gradient(120deg,#0ea5e9,#2563eb)!important;box-shadow:0 8px 18px rgba(14,165,233,.22)}
+.btn-success{background:linear-gradient(120deg,#10b981,#0f8a60)!important}
+.btn-danger{background:linear-gradient(120deg,#f0646a,#d93a40)!important}
+.btn-outline{background:#fff!important;color:var(--primary-dark)!important;border:1.5px solid var(--primary-light)!important;box-shadow:none}
+.home-button{background:rgba(255,255,255,.96)!important;color:var(--primary-dark)!important;box-shadow:0 8px 22px rgba(20,14,80,.25)!important;font-weight:600!important}
+
+/* Ô nội dung */
+.info-box{background:linear-gradient(120deg,#fff6e6,#fff0ea)!important;border:1px solid #ffe1bd!important;border-left:5px solid var(--accent)!important;color:#7a3d12!important;border-radius:16px!important}
+.exam-card,.question-item,.question-box,.submission-card,.grade-item,.bank-item,.history-item,.detail-box,.ai-review-item,.submission-item,.matrix-box,.count-item{background:#fff;border-radius:18px!important;border:1px solid var(--line);box-shadow:0 4px 16px rgba(35,30,100,.05);min-width:0}
+.exam-card:hover,.history-item:hover,.bank-item:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.question-box,.question-item,.history-item,.detail-box{border-left:5px solid var(--primary)}
+.question-box.truefalse,.question-item.truefalse{border-left-color:var(--teal)}
+.question-box.essay,.question-item.essay,.detail-box.essay{border-left-color:var(--accent)}
+.mcq-option-item,.mcq-option,.tf-statement,.option-row{border-radius:14px!important;min-width:0}
+.mcq-option-item,.mcq-option,.tf-statement{border:1.5px solid var(--line)!important;background:#fbfbff;transition:.18s}
+.mcq-option-item:hover,.mcq-option:hover{border-color:var(--primary-light)!important;background:#f3f1ff;transform:translateX(3px)}
+.mcq-option-item.selected,.mcq-option.selected{border-color:var(--primary)!important;background:#eeebff!important;box-shadow:0 0 0 3px rgba(91,76,240,.14)}
+.tf-statement{flex-wrap:wrap;gap:10px}
+.tf-statement label{min-width:200px}
+.tf-statement select{width:auto;min-width:110px}
+.exam-code-badge{border-radius:999px!important}
+
+/* Cửa sổ nổi */
+.modal{background:rgba(24,18,70,.6)!important;backdrop-filter:blur(6px)}
+.modal-content{border-radius:24px!important;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto}
+.notification{border-radius:14px!important;box-shadow:var(--shadow-lg)!important;max-width:min(360px,calc(100vw - 32px))}
+#loading-overlay{background:rgba(27,21,82,.82)!important;backdrop-filter:blur(4px)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#c5c1ee;border-radius:10px;border:2px solid var(--bg)}
+@media (max-width:640px){body::before{height:240px}.container,.home-container,.auth-card{padding:22px 16px!important;border-radius:20px!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* ===== Quản trị ===== */
+.page .container{max-width:1180px}
+.stat-card{border-radius:20px!important;box-shadow:var(--shadow)!important;min-width:0;transition:.2s}
+.stat-card:hover{transform:translateY(-4px)}
+.admin-tabs{gap:8px;flex-wrap:wrap}
+.admin-tab{border-radius:999px!important;font-weight:600!important}
+.admin-tab.active{background:linear-gradient(120deg,#5b4cf0,#7c5cf5)!important;color:#fff!important;border-color:transparent!important}
+.table-wrapper{overflow-x:auto;border-radius:18px!important;border:1px solid var(--line)!important}
+.admin-table th{background:#f1efff!important;color:var(--gray-700)!important;font-weight:600!important}
+.admin-table tbody tr:hover{background:#f8f7ff}
+.badge{border-radius:999px!important;font-weight:600!important}
+.admin-header h1,.logo-section h1{background:linear-gradient(100deg,#4535d6,#8b4be8 60%,#ff7a45)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
+</style>
 </body>
 </html>
