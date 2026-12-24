@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LOHA – Trang chính Lịch sử</title>
+    <title>COSU – Trang chính Lịch sử</title>
     <link rel="icon" type="image/svg+xml" href="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -663,8 +663,8 @@
         <div id="loginPage" class="auth-page hidden">
             <div class="auth-card">
                 <div class="auth-logo">
-                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="LOHA">
-                    <h1>LOHA</h1>
+                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="COSU">
+                    <h1>COSU</h1>
                     <p>Hệ thống học tập Lịch sử thông minh</p>
                 </div>
                 <div class="error-msg" id="loginError"></div>
@@ -689,8 +689,8 @@
         <div id="registerPage" class="auth-page hidden">
             <div class="auth-card">
                 <div class="auth-logo">
-                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="LOHA">
-                    <h1>LOHA</h1>
+                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="COSU">
+                    <h1>COSU</h1>
                     <p>Tạo tài khoản mới</p>
                 </div>
                 <div class="error-msg" id="registerError"></div>
@@ -744,9 +744,9 @@
         <div id="dashboardPage" class="dashboard hidden">
             <div class="top-bar">
                 <div class="brand">
-                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="LOHA">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2922/2922561.png" alt="COSU">
                     <div>
-                        <h1>LOHA</h1>
+                        <h1>COSU</h1>
                         <span>Lịch sử • Kết nối tri thức</span>
                     </div>
                 </div>
@@ -763,7 +763,7 @@
             </div>
 
             <div class="hero">
-                <h2>Chào mừng đến với <span>LOHA Lịch sử</span></h2>
+                <h2>Chào mừng đến với <span>COSU Lịch sử</span></h2>
                 <p>Nền tảng học tập thông minh dành cho môn Lịch sử – Tạo đề, làm bài, tóm tắt kiến thức và khám phá bản đồ lịch sử tương tác.</p>
             </div>
 
@@ -830,7 +830,7 @@
             </a>
 
             <div class="footer">
-                © 2025 LOHA – Hệ thống học tập Lịch sử • Powered by AI
+                © 2025 COSU – Hệ thống học tập Lịch sử • Powered by AI
             </div>
         </div>
     </div>
@@ -1082,9 +1082,9 @@
                 if (finalRole === 'admin') {
                     showNotification('🎉 Đăng ký thành công! Bạn là ADMIN đầu tiên của hệ thống!', 'success');
                 } else if (finalRole === 'teacher') {
-                    showNotification('Đăng ký thành công! Chào mừng Giáo viên đến LOHA.', 'success');
+                    showNotification('Đăng ký thành công! Chào mừng Giáo viên đến COSU.', 'success');
                 } else {
-                    showNotification('Đăng ký thành công! Chào mừng Học sinh đến LOHA.', 'success');
+                    showNotification('Đăng ký thành công! Chào mừng Học sinh đến COSU.', 'success');
                 }
             } catch (err) {
                 hideLoading();
@@ -1514,9 +1514,9 @@ $('lpRoot').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target
 auth.onAuthStateChanged(u => { items = []; topics = []; $('lpRoot').innerHTML = ''; if (u) { currentUser = u; start(); } });
 })();
 </script>
-<style id="loha-theme">
+<style id="COSU-theme">
 /* =====================================================================
-   LOHA THEME 2.0 – giao diện mới dùng chung toàn hệ thống
+   COSU THEME 2.0 – giao diện mới dùng chung toàn hệ thống
    ===================================================================== */
 :root{
   --primary:#5b4cf0; --primary-dark:#4535d6; --primary-light:#8b7dff;
